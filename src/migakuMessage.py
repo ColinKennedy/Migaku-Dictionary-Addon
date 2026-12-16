@@ -211,7 +211,7 @@ def attemptShowMigakuBrandUpdateMessage() -> None:
     config = getConfig()
     shouldShow = config["displayAgain"]
     if shouldShow and not _MIGAKU_SHOULD_NOT_SHOW_MESSAGE:
-        videoIds, videoId = getLatestVideos()
+        videoIds, _videoId = getLatestVideos()
         if videoIds:
             displayMessageMaybeDisableMessage(videoIds, config)
         else:

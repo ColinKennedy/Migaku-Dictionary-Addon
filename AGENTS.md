@@ -24,6 +24,7 @@ Setup (once): `python -m pip install tox`
 | ------------------------- | ------------------------------------ |
 | Check formatting (black)  | `tox -e check-black`                 |
 | Check import order        | `tox -e check-isort`                 |
+| Check dead code           | `tox -e check-deadcode`              |
 | Auto-format               | `tox -e black && tox -e isort`       |
 | Type-check, Anki 24.04    | `tox -e mypy-anki2404`               |
 | Type-check, Anki 26.09.4  | `tox -e mypy-anki2609`               |

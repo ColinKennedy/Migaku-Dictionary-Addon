@@ -7,9 +7,7 @@ import zipfile
 import aqt
 import requests
 from anki import hooks, utils
-from aqt import gui_hooks, main
-from aqt import mw as mw_
-from aqt import qt
+from aqt import gui_hooks, main, qt
 
 from . import miutils, typer
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 import typing
 
 import aqt
-from anki.lang import _
 from aqt import main, qt
 
 from . import miutils
