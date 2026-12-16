@@ -1,4 +1,5 @@
-"""Decide what a note field should contain after "Send this definition"."""
+"""Decide what a note field should contain after "Send this definition" or
+"Export Definitions"."""
 
 import enum
 import re
@@ -7,7 +8,16 @@ import typing
 # NOTE: What Anki's editor leaves behind in an "empty" field.
 _BLANK_PATTERN = re.compile(r"<br\s*/?>|&nbsp;|\s+", re.IGNORECASE)
 
+_LEADING_BLANK_PATTERN = re.compile(r"^(?:<br\s*/?>|&nbsp;|\s)+", re.IGNORECASE)
+
 _SEPARATOR = "<br><br>"
+
+# NOTE: The labels of the "Export Definitions" dialog's mode drop-down.
+_EXPORT_LABELS = {
+    "Add": "add",
+    "If Empty": "no",
+    "Overwrite": "overwrite",
+}
 
 
 class AddType(str, enum.Enum):
@@ -35,10 +45,41 @@ class AddType(str, enum.Enum):
         except ValueError:
             return None
 
+    @classmethod
+    def from_export_label(cls, label: str) -> typing.Optional["AddType"]:
+        """Convert an "Export Definitions" drop-down label (e.g. ``"If Empty"``).
+
+        Returns:
+            None if ``label`` isn't a known label.
+
+        """
+        return cls.parse(_EXPORT_LABELS.get(label))
+
 
 def is_blank(html: str) -> bool:
     """Check if ``html`` has no visible content (e.g. ``""`` or ``"<br>"``)."""
     return not _BLANK_PATTERN.sub("", html)
+
+
+def strip_leading_blank(html: str) -> str:
+    """Remove line breaks, ``&nbsp;`` and whitespace from the start of ``html``."""
+    return _LEADING_BLANK_PATTERN.sub("", html)
+
+
+def join(parts: typing.Iterable[str]) -> str:
+    """Join ``parts`` with the entry separator, skipping blank ones.
+
+    Args:
+        parts: Text from each source (e.g. one per dictionary). Blank parts
+            are dropped so that they don't leave empty lines behind.
+
+    Returns:
+        The combined text, or ``""`` if every part is blank.
+
+    """
+    return _SEPARATOR.join(
+        strip_leading_blank(part) for part in parts if not is_blank(part)
+    )
 
 
 def merge(
@@ -57,7 +98,15 @@ def merge(
         The new content. This is ``current`` unchanged if there is nothing to do.
 
     """
+    # NOTE: Whatever the mode, the definition never begins with blank lines,
+    # so a field that starts empty never ends up with leading whitespace.
+    #
+    definition = strip_leading_blank(definition)
+
     if add_type == AddType.ADD:
+        if is_blank(definition):
+            return current
+
         # NOTE: Only separate from existing text. A blank field must not start
         # with blank lines.
         #

@@ -245,15 +245,15 @@ class DictDB:
     def getLangId(self, lang: str) -> typing.Optional[int]:
         self._c.execute("SELECT id FROM langnames WHERE langname = ?;", (lang,))
 
-        # TODO: Remove try/except
-        try:
-            # TODO: @ColinKennedy - I think ``lid`` is an int or str but don't know
-            lid: int
-            (lid,) = self._c.fetchone()
+        row = self._c.fetchone()
 
-            return lid
-        except:
+        if row is None:
             return None
+
+        # TODO: @ColinKennedy - I think ``lid`` is an int or str but don't know
+        lid: int = row[0]
+
+        return lid
 
     def deleteDict(self, d: str) -> None:
         self._dropTables(d)

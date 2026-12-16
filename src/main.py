@@ -33,6 +33,7 @@ from . import (
     addonSettings,
     dictdb,
     editor_compat,
+    field_merge,
     global_state,
     google_imager,
     googleimages,
@@ -602,18 +603,11 @@ def window_loaded() -> None:
 
                     dCount += 1
 
-                results = "<br><br>".join([i for i in tresults if i != ""])
-
-                if addType == "If Empty":
-                    if note[dest] == "":
-                        note[dest] = results
-                elif addType == "Add":
-                    if note[dest] == "":
-                        note[dest] = results
-                    else:
-                        note[dest] += "<br><br>" + results
-                else:
-                    note[dest] = results
+                note[dest] = field_merge.merge(
+                    note[dest],
+                    field_merge.join(tresults),
+                    field_merge.AddType.from_export_label(addType),
+                )
 
                 note.flush()
 
