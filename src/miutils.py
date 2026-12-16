@@ -7,11 +7,11 @@ from os.path import dirname, join
 import aqt
 from aqt import main, qt
 
-T = typing.TypeVar("T")
-addon_path = dirname(__file__)
+_T = typing.TypeVar("_T")
+_addon_path = dirname(__file__)
 
 
-def _verify(item: typing.Optional[T]) -> T:
+def _verify(item: typing.Optional[_T]) -> _T:
     if item is not None:
         return item
 
@@ -42,7 +42,7 @@ def miInfo(
     if not parent:
         parent = get_main_window().app.activeWindow() or get_main_window()
 
-    icon = qt.QIcon(join(addon_path, "icons", "migaku.png"))
+    icon = qt.QIcon(join(_addon_path, "icons", "migaku.png"))
     mb = qt.QMessageBox(parent)
     if not day:
         mb.setStyleSheet(" QMessageBox {background-color: #272828;}")
@@ -65,7 +65,7 @@ def miAsk(
     msg = qt.QMessageBox(parent)
     msg.setWindowTitle("Migaku Dictionary")
     msg.setText(text)
-    icon = qt.QIcon(join(addon_path, "icons", "migaku.png"))
+    icon = qt.QIcon(join(_addon_path, "icons", "migaku.png"))
     b = _verify(msg.addButton(qt.QMessageBox.StandardButton.Yes))
 
     b.setFixedSize(100, 30)

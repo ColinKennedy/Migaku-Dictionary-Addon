@@ -6,14 +6,14 @@ from anki import utils
 _CURRENT_DIRECTORY = os.path.dirname(os.path.realpath(__file__))
 
 
-def getWelcomeScreen() -> str:
+def _getWelcomeScreen() -> str:
     htmlPath = os.path.join(_CURRENT_DIRECTORY, "welcome.html")
 
     with open(htmlPath, "r", encoding="utf-8") as fh:
         return fh.read()
 
 
-def getMacWelcomeScreen() -> str:
+def _getMacWelcomeScreen() -> str:
     htmlPath = os.path.join(_CURRENT_DIRECTORY, "macwelcome.html")
 
     with open(htmlPath, "r", encoding="utf-8") as fh:
@@ -21,6 +21,6 @@ def getMacWelcomeScreen() -> str:
 
 
 if utils.is_mac:
-    welcomeScreen = getMacWelcomeScreen
+    welcomeScreen = _getMacWelcomeScreen
 else:
-    welcomeScreen = getWelcomeScreen
+    welcomeScreen = _getWelcomeScreen

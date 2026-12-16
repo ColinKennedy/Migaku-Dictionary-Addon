@@ -23,7 +23,7 @@ if typing.TYPE_CHECKING:
 
 from . import dictdb, global_state, migaku_configuration, migaku_exporter, typer
 
-T = typing.TypeVar("T")
+_T = typing.TypeVar("_T")
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -71,7 +71,7 @@ class _ProgressWindow(qt.QWidget):
             event.accept()
 
 
-class MITextEdit(qt.QTextEdit):
+class _MITextEdit(qt.QTextEdit):
     def __init__(
         self,
         dictInt: midict.DictInterface,
@@ -156,7 +156,7 @@ class MITextEdit(qt.QTextEdit):
         return self.textCursor().selectedText()
 
 
-class MILineEdit(qt.QLineEdit):
+class _MILineEdit(qt.QLineEdit):
     def __init__(
         self,
         dictInt: midict.DictInterface,
@@ -220,11 +220,11 @@ class CardExporter:
         self._templates = self._config["ExportTemplates"]
         self._templateCB = self._getTemplateCB()
         self._deckCB = self._getDeckCB()
-        self._sentenceLE = MITextEdit(dictInt=dictInt)
-        self._secondaryLE = MITextEdit(dictInt=dictInt)
-        self._notesLE = MITextEdit(dictInt=dictInt)
-        self._wordLE = MILineEdit(dictInt=dictInt)
-        self._tagsLE = MILineEdit(dictInt=dictInt)
+        self._sentenceLE = _MITextEdit(dictInt=dictInt)
+        self._secondaryLE = _MITextEdit(dictInt=dictInt)
+        self._notesLE = _MITextEdit(dictInt=dictInt)
+        self._wordLE = _MILineEdit(dictInt=dictInt)
+        self._tagsLE = _MILineEdit(dictInt=dictInt)
         self._definitions = self._getDefinitions()
         self._autoAdd = qt.QCheckBox("Add Extension Cards Automatically")
         self._autoAdd.setChecked(self._config["autoAddCards"])
@@ -327,7 +327,7 @@ class CardExporter:
     def _attemptSearch(self, in_browser: bool) -> None:
         focused = self.scrollArea.focusWidget()
 
-        if isinstance(focused, (MILineEdit, MITextEdit)):
+        if isinstance(focused, (_MILineEdit, _MITextEdit)):
             focused.searchSelected(in_browser)
 
     def _addNote(self, note: notes.Note, did: int) -> bool:
@@ -1436,7 +1436,7 @@ def _center(widget: qt.QWidget) -> None:
     widget.move(x, y)
 
 
-def _verify(value: typing.Optional[T]) -> T:
+def _verify(value: typing.Optional[_T]) -> _T:
     if value:
         return value
 

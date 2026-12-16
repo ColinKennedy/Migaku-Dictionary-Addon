@@ -6,8 +6,8 @@ from aqt import addons, mw, qt
 
 from . import dictdb, migaku_dictionary, miutils
 
-addonId = 1655992655
-dledIds: list[int] = []
+_addonId = 1655992655
+_dledIds: list[int] = []
 
 
 def _shutdownDB(
@@ -18,11 +18,11 @@ def _shutdownDB(
     client: typing.Optional[httpclient.HttpClient] = None,
     force_enable: bool = True,
 ) -> None:
-    global dledIds
+    global _dledIds
 
-    dledIds = list(ids)
+    _dledIds = list(ids)
 
-    if addonId in dledIds:
+    if _addonId in _dledIds:
         miutils.miInfo(
             "The Migaku Dictionary database will be diconnected so that the update may proceed. The add-on will not function properly until Anki is restarted after the update."
         )
@@ -34,7 +34,7 @@ def _shutdownDB(
 
 
 def _restartDB(*args: typing.Any) -> None:
-    if addonId in dledIds:
+    if _addonId in _dledIds:
         dictdb.initialize(dictdb.DictDB())
         migaku_dictionary.get().db = dictdb.DictDB()
         miutils.miInfo(

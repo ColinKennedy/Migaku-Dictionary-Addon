@@ -12,40 +12,40 @@ from aqt import mw, qt, utils, webview
 from . import miutils
 
 _MIGAKU_SHOULD_NOT_SHOW_MESSAGE = False
-T = typing.TypeVar("T")
+_T = typing.TypeVar("_T")
 
 
 class _Config(typing.TypedDict):
     displayAgain: bool
 
 
-def attemptOpenLink(cmd: str) -> None:
+def _attemptOpenLink(cmd: str) -> None:
     if cmd.startswith("openLink:"):
         utils.openLink(cmd[9:])
 
 
-addon_path = os.path.dirname(__file__)
+_addon_path = os.path.dirname(__file__)
 
 
-def _verify(value: typing.Optional[T]) -> T:
+def _verify(value: typing.Optional[_T]) -> _T:
     if value is None:
         raise TypeError("Got empty value. Cannot continue.")
 
     return value
 
 
-def getConfig() -> _Config:
+def _getConfig() -> _Config:
     return typing.cast(
-        _Config, miutils.get_main_window().addonManager.getConfig(__name__)
+        _Config, miutils.get_main_window().addonManager._getConfig(__name__)
     )
 
 
-def saveConfiguration(newConf: dict[str, typing.Any]) -> None:
+def _saveConfiguration(newConf: dict[str, typing.Any]) -> None:
     miutils.get_main_window().addonManager.writeConfig(__name__, newConf)
 
 
 # TODO: @ColinKennedy remove try/except
-def getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
+def _getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
     try:
         resp = req.get(
             "https://www.youtube.com/channel/UCQFe3x4WAgm7joN5daMm5Ew/videos"
@@ -84,7 +84,7 @@ def getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
         return None, None
 
 
-def miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
+def _miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
     title = "Migaku"
 
     parent = (
@@ -93,14 +93,14 @@ def miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
         or miutils.get_main_window()
     )
 
-    icon = qt.QIcon(os.path.join(addon_path, "icons", "migaku.png"))
+    icon = qt.QIcon(os.path.join(_addon_path, "icons", "migaku.png"))
     mb = qt.QMessageBox(parent)
     mb.setWindowIcon(icon)
     mb.setWindowTitle(title)
     cb = qt.QCheckBox("Don't show me the welcome screen again.")
     wv = webview.AnkiWebView()
     page = _verify(wv.page())
-    page._bridge.onCmd = attemptOpenLink  # type: ignore[attr-defined,unused-ignore]
+    page._bridge.onCmd = _attemptOpenLink  # type: ignore[attr-defined,unused-ignore]
     wv.setFixedSize(680, 450)
     page.setHtml(text)
     wide = qt.QWidget()
@@ -122,7 +122,7 @@ def miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
         return False
 
 
-migakuMessage = """
+_migakuMessage = """
 <style>
     body{
     margin:0px;
@@ -194,33 +194,33 @@ migakuMessage = """
 """
 
 
-def disableMessage(config: _Config) -> None:
+def _disableMessage(config: _Config) -> None:
     config["displayAgain"] = False
-    saveConfiguration(typing.cast(dict[str, typing.Any], config))
+    _saveConfiguration(typing.cast(dict[str, typing.Any], config))
     _MIGAKU_SHOULD_NOT_SHOW_MESSAGE = True
 
 
-def displayMessageMaybeDisableMessage(content: str, config: _Config) -> None:
-    if miMessage(migakuMessage % content):
-        disableMessage(config)
+def _displayMessageMaybeDisableMessage(content: str, config: _Config) -> None:
+    if _miMessage(_migakuMessage % content):
+        _disableMessage(config)
 
 
-def attemptShowMigakuBrandUpdateMessage() -> None:
+def _attemptShowMigakuBrandUpdateMessage() -> None:
     global _MIGAKU_SHOULD_NOT_SHOW_MESSAGE
 
-    config = getConfig()
+    config = _getConfig()
     shouldShow = config["displayAgain"]
     if shouldShow and not _MIGAKU_SHOULD_NOT_SHOW_MESSAGE:
-        videoIds, _videoId = getLatestVideos()
+        videoIds, _videoId = _getLatestVideos()
         if videoIds:
-            displayMessageMaybeDisableMessage(videoIds, config)
+            _displayMessageMaybeDisableMessage(videoIds, config)
         else:
-            displayMessageMaybeDisableMessage("", config)
+            _displayMessageMaybeDisableMessage("", config)
     elif shouldShow and _MIGAKU_SHOULD_NOT_SHOW_MESSAGE:
-        disableMessage(config)
+        _disableMessage(config)
     else:
         _MIGAKU_SHOULD_NOT_SHOW_MESSAGE = True
 
 
 def initialize() -> None:
-    addHook("profileLoaded", attemptShowMigakuBrandUpdateMessage)
+    addHook("profileLoaded", _attemptShowMigakuBrandUpdateMessage)

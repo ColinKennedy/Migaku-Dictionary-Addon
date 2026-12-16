@@ -63,5 +63,5 @@ Quick load check without opening Anki, using Anki's own Python environment:
 - Don't commit `src/user_files/` (local user data).
 
 Privata can be run with `tox -e privata`. The check stages the add-on as a
-package and excludes `src/vendors/`. Existing findings are tracked in
-`scripts/privata-baseline.txt`; review and remove entries as they are resolved.
+package and excludes `src/vendors/`, which Privata cannot currently exclude itself.
+Public interfaces are declared in `tach.toml`.

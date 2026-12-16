@@ -15,7 +15,7 @@ if typing.TYPE_CHECKING:
 
 from . import typer
 
-T = typing.TypeVar("T")
+_T = typing.TypeVar("_T")
 _Template = typer.ExportTemplate
 
 
@@ -374,7 +374,7 @@ class TemplateEditor(qt.QDialog):
             self._loadTableForEdit(toEdit["specific"])
 
 
-def _verify(item: typing.Optional[T]) -> T:
+def _verify(item: typing.Optional[_T]) -> _T:
     if item is not None:
         return item
 

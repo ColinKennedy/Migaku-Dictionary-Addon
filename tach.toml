@@ -1,0 +1,20 @@
+# Public interfaces used by tests or intended for external consumers.
+[[interfaces]]
+from = ["foobar.editor_compat"]
+expose = ["get_note"]
+
+[[interfaces]]
+from = ["foobar.googleimages"]
+expose = ["search"]
+
+[[interfaces]]
+from = ["foobar.migaku_configuration"]
+expose = ["override_configuration"]
+
+[[interfaces]]
+from = ["foobar.readings"]
+expose = ["is_available"]
+
+[[interfaces]]
+from = ["foobar.typer"]
+expose = ["DictionaryFrequencyResult"]

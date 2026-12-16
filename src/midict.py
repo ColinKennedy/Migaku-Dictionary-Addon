@@ -62,7 +62,7 @@ _CGEventRef = (
     typing.Any
 )  # TODO: @ColinKennedy - not sure how to refer to this in ``Quartz``.
 _StringSequence = typing.TypeVar("_StringSequence", bound=list[str])
-T = typing.TypeVar("T")
+_T = typing.TypeVar("_T")
 
 
 class _AddTypeGroup(typing.TypedDict):
@@ -70,7 +70,7 @@ class _AddTypeGroup(typing.TypedDict):
     type: typer.AddType
 
 
-class MIDict(webview.AnkiWebView):
+class _MIDict(webview.AnkiWebView):
 
     def __init__(
         self,
@@ -1170,7 +1170,7 @@ class MIDict(webview.AnkiWebView):
         self._sType = sType
 
 
-class HoverButton(qt.QPushButton):
+class _HoverButton(qt.QPushButton):
     mouseHover = qt.pyqtSignal(bool)
     mouseOut = qt.pyqtSignal(bool)
 
@@ -1582,7 +1582,7 @@ class DictInterface(qt.QWidget):
         self.dictGroups = self._setupDictGroups()
         self.nightModeToggler = self._setupNightModeToggle()
         self._setSvg(self.nightModeToggler, "theme")
-        self.dict = MIDict(
+        self.dict = _MIDict(
             self, self.db, self.addonPath, self.nightModeToggler.day, terms
         )
         self.conjToggler = self._setupConjugationMode()
@@ -1727,7 +1727,7 @@ class DictInterface(qt.QWidget):
         self.activateWindow()
 
     def _resetDict(self, willSearch: bool, terms: list[str]) -> None:
-        newDict = MIDict(
+        newDict = _MIDict(
             self, self.db, self.addonPath, self.nightModeToggler.day, terms
         )
         newDict.setSType(self._sType)
@@ -1835,14 +1835,14 @@ class DictInterface(qt.QWidget):
         if event:
             event.accept()
 
-    def _setupSearchButton(self) -> SVGPushButton:
-        searchB = SVGPushButton(40, 40)
+    def _setupSearchButton(self) -> _SVGPushButton:
+        searchB = _SVGPushButton(40, 40)
         self._setSvg(searchB, "search")
         searchB.clicked.connect(self.initSearch)
         return searchB
 
-    def _setupOpenSB(self) -> SVGPushButton:
-        openSB = SVGPushButton(40, 40)
+    def _setupOpenSB(self) -> _SVGPushButton:
+        openSB = _SVGPushButton(40, 40)
         self._setSvg(openSB, "sidebaropen")
         openSB.clicked.connect(self._toggleSB)
         return openSB
@@ -1856,8 +1856,8 @@ class DictInterface(qt.QWidget):
             self._setSvg(self.openSB, "sidebaropen")
         self.dict.eval("openSidebar()")
 
-    def _setupTabMode(self) -> SVGPushButton:
-        TabMode = SVGPushButton(34, 34)
+    def _setupTabMode(self) -> _SVGPushButton:
+        TabMode = _SVGPushButton(34, 34)
         if self.config["onetab"]:
             TabMode.singleTab = True
             icon = "onetab"
@@ -1878,8 +1878,8 @@ class DictInterface(qt.QWidget):
             self._setSvg(self.tabB, "onetab")
             self.writeConfig("onetab", True)
 
-    def _setupConjugationMode(self) -> SVGPushButton:
-        conjugationMode = SVGPushButton(40, 40)
+    def _setupConjugationMode(self) -> _SVGPushButton:
+        conjugationMode = _SVGPushButton(40, 40)
         if self.config["deinflect"]:
             self.dict.deinflect = True
             icon = "conjugation"
@@ -1890,8 +1890,8 @@ class DictInterface(qt.QWidget):
         conjugationMode.clicked.connect(self._toggleConjugationMode)
         return conjugationMode
 
-    def _setupOpenHistory(self) -> SVGPushButton:
-        history = SVGPushButton(40, 40)
+    def _setupOpenHistory(self) -> _SVGPushButton:
+        history = _SVGPushButton(40, 40)
         self._setSvg(history, "history")
         history.clicked.connect(self._openHistory)
         return history
@@ -1959,7 +1959,7 @@ class DictInterface(qt.QWidget):
             self.writeConfig("day", False)
             self._loadNight()
 
-    def _setSvg(self, widget: SVGPushButton, name: str) -> None:
+    def _setSvg(self, widget: _SVGPushButton, name: str) -> None:
         if self.nightModeToggler.day:
             widget._setSvg(os.path.join(self.iconpath, "dictsvgs", name + ".svg"))
 
@@ -1999,15 +1999,15 @@ class DictInterface(qt.QWidget):
 
         return "tabs"
 
-    def _setupNightModeToggle(self) -> SVGPushButton:
-        nightToggle = SVGPushButton(40, 40)
+    def _setupNightModeToggle(self) -> _SVGPushButton:
+        nightToggle = _SVGPushButton(40, 40)
         nightToggle.day = self.config["day"]
         nightToggle.clicked.connect(self._toggleNightMode)
 
         return nightToggle
 
-    def _setupOpenSettings(self) -> SVGPushButton:
-        settings = SVGPushButton(40, 40)
+    def _setupOpenSettings(self) -> _SVGPushButton:
+        settings = _SVGPushButton(40, 40)
         self._setSvg(settings, "settings")
         settings.clicked.connect(self._openDictionarySettings)
 
@@ -2031,14 +2031,14 @@ class DictInterface(qt.QWidget):
         settings.setFocus()
         settings.activateWindow()
 
-    def _setupPlus(self) -> SVGPushButton:
-        plusB = SVGPushButton(40, 40)
+    def _setupPlus(self) -> _SVGPushButton:
+        plusB = _SVGPushButton(40, 40)
         self._setSvg(plusB, "plus")
         plusB.clicked.connect(self._incFont)
         return plusB
 
-    def _setupMinus(self) -> SVGPushButton:
-        minusB = SVGPushButton(40, 40)
+    def _setupMinus(self) -> _SVGPushButton:
+        minusB = _SVGPushButton(40, 40)
         self._setSvg(minusB, "minus")
         minusB.clicked.connect(self._decFont)
         return minusB
@@ -2694,7 +2694,7 @@ QScrollBar:vertical {
             event.accept()
 
 
-class MigakuSVG(QtSvgWidgets.QSvgWidget):
+class _MigakuSVG(QtSvgWidgets.QSvgWidget):
     clicked = qt.pyqtSignal()
 
     def __init__(self, parent: typing.Optional[qt.QWidget] = None):
@@ -2705,7 +2705,7 @@ class MigakuSVG(QtSvgWidgets.QSvgWidget):
         self.clicked.emit()
 
 
-class SVGPushButton(qt.QPushButton):
+class _SVGPushButton(qt.QPushButton):
     def __init__(
         self,
         width: int,
@@ -2770,7 +2770,7 @@ def _validate_strings(item: typing.Any) -> list[str]:
     return output
 
 
-def _verify(item: typing.Optional[T]) -> T:
+def _verify(item: typing.Optional[_T]) -> _T:
     if item is not None:
         return item
 

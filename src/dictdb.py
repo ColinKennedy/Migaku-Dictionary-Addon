@@ -12,7 +12,7 @@ from collections import abc
 
 from . import typer
 
-addon_path = os.path.dirname(__file__)
+_addon_path = os.path.dirname(__file__)
 from aqt import mw
 
 from . import miutils
@@ -41,7 +41,7 @@ class DictDB:
         super().__init__()
 
         directory = os.path.join(
-            miutils.get_main_window().pm.addonFolder(), addon_path, "user_files", "db"
+            miutils.get_main_window().pm.addonFolder(), _addon_path, "user_files", "db"
         )
         os.makedirs(directory, exist_ok=True)
 
