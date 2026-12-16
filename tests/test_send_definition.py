@@ -93,6 +93,42 @@ class Merge(_Modules):
         self.assertEqual("old", self.field_merge.merge("old", "new", self.NO))
         self.assertEqual("new", self.field_merge.merge("<br>", "new", self.NO))
 
+    def test_blank_field_never_gets_leading_newlines_in_any_mode(self) -> None:
+        for add_type in (self.ADD, self.NO, self.OVERWRITE, None):
+            for blank in ("", "<br>", "&nbsp;"):
+                for prefix in ("", "<br><br>", "<br>", " \n<br/>&nbsp;"):
+                    with self.subTest(add_type=add_type, blank=blank, prefix=prefix):
+                        self.assertEqual(
+                            "definition",
+                            self.field_merge.merge(
+                                blank, prefix + "definition", add_type
+                            ),
+                        )
+
+    def test_add_does_not_double_the_separator(self) -> None:
+        self.assertEqual(
+            "first<br><br>second",
+            self.field_merge.merge("first", "<br><br>second", self.ADD),
+        )
+
+    def test_add_nothing_keeps_the_field(self) -> None:
+        self.assertEqual("first", self.field_merge.merge("first", "<br>", self.ADD))
+
+    def test_join_skips_blank_parts(self) -> None:
+        self.assertEqual(
+            "one<br><br>two",
+            self.field_merge.join(["", "<br>one", "<br><br>", "two", "&nbsp;"]),
+        )
+        self.assertEqual("", self.field_merge.join(["", "<br>"]))
+
+    def test_export_labels(self) -> None:
+        parse = self.field_merge.AddType.from_export_label
+
+        self.assertIs(self.ADD, parse("Add"))
+        self.assertIs(self.NO, parse("If Empty"))
+        self.assertIs(self.OVERWRITE, parse("Overwrite"))
+        self.assertIsNone(parse("bogus"))
+
 
 class JapaneseFields(_Modules):
     def test_wrapped_fields_are_japanese(self) -> None:
