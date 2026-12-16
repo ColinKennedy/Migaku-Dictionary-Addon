@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 import json
-import math
 import ntpath
 import operator
 import os
@@ -11,9 +10,7 @@ import typing
 
 import aqt
 from anki import utils
-from anki.lang import _
 from aqt import main, qt
-from PyQt6 import QtCore
 
 from . import miutils
 

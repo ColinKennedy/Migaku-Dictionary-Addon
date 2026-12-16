@@ -1,18 +1,13 @@
 # -*- coding: utf-8 -*-
 
 import json
-import math
 import os
-import platform
 import re
 import sys
 import typing
 
 from anki import utils
-from anki.lang import _
-from aqt import main
-from aqt import mw as mw_
-from aqt import qt
+from aqt import main, qt
 from aqt import utils as aqt_utils
 from aqt import webview
 from PyQt6 import QtSvgWidgets

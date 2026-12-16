@@ -5,13 +5,11 @@ import functools
 import json
 import logging
 import os
-import platform
 import re
 import subprocess
 import sys
 import time
 import typing
-import unicodedata
 import urllib.parse
 
 import aqt.utils
@@ -126,10 +124,6 @@ def window_loaded() -> None:
     dictdb.initialize(dictdb.DictDB())
     progressBar = False
     addon_path = os.path.dirname(__file__)
-    currentNote = False
-    currentField = False
-    currentKey = False
-    wrapperDict = False
     tmpdir = os.path.join(addon_path, "temp")
     global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = False
 

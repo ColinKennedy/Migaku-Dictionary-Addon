@@ -7,16 +7,13 @@ import os
 import re
 import textwrap
 import typing
-import uuid
 
 import aqt
 import tornado.ioloop  # type: ignore[import-not-found,unused-ignore]
 import tornado.web  # type: ignore[import-not-found,unused-ignore]
 from anki import collection as collection_
 from anki import utils
-from aqt import main
-from aqt import mw as mw_
-from aqt import qt
+from aqt import main, qt
 from tornado import httputil
 
 from . import global_state, miutils, threader, typer

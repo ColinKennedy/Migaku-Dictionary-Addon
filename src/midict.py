@@ -8,7 +8,6 @@ import datetime
 import functools
 import json
 import logging
-import math
 import ntpath
 import os
 import re
@@ -22,7 +21,6 @@ import aqt
 import requests
 from anki import notes as notes_
 from anki import utils
-from anki.lang import _
 from aqt import editor as editor_
 from aqt import gui_hooks, main, qt
 from aqt import reviewer as reviewer_
