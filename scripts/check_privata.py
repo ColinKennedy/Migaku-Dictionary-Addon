@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def main():
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
-        package = root / "src" / "foobar"
+        package = root / "src"
         shutil.copytree(
             ROOT / "src", package, ignore=shutil.ignore_patterns("vendors", "__pycache__")
         )
