@@ -61,3 +61,7 @@ Quick load check without opening Anki, using Anki's own Python environment:
 - Add type hints to everything; `mypy --strict` must stay clean for new code.
 - Prefer explicit `typing` imports compatible with Python 3.9.
 - Don't commit `src/user_files/` (local user data).
+
+Privata can be run with `tox -e privata`. The check stages the add-on as a
+package and excludes `src/vendors/`. Existing findings are tracked in
+`scripts/privata-baseline.txt`; review and remove entries as they are resolved.
