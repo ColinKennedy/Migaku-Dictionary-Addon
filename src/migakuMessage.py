@@ -36,7 +36,7 @@ def _verify(value: typing.Optional[_T]) -> _T:
 
 def _getConfig() -> _Config:
     return typing.cast(
-        _Config, miutils.get_main_window().addonManager._getConfig(__name__)
+        _Config, miutils.get_main_window().addonManager.getConfig(__name__)
     )
 
 

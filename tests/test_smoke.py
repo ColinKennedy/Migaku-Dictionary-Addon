@@ -1,6 +1,8 @@
 """Make sure the add-on loads on whichever Anki version is installed."""
 
+import importlib
 import unittest
+from unittest import mock
 
 from . import _support
 
@@ -22,3 +24,15 @@ class Smoke(unittest.TestCase):
         from six.moves import queue  # type: ignore[import-untyped]
 
         self.assertTrue(hasattr(queue, "Queue"))
+
+    def test_message_configuration_uses_anki_addon_manager(self) -> None:
+        addon = _support.load_addon()
+        message = importlib.import_module(addon.__name__ + ".migakuMessage")
+        manager = mock.Mock(spec_set=["getConfig"])
+        manager.getConfig.return_value = {"displayAgain": False}
+        window = mock.Mock(addonManager=manager)
+
+        with mock.patch.object(message.miutils, "get_main_window", return_value=window):
+            self.assertEqual({"displayAgain": False}, message._getConfig())
+
+        manager.getConfig.assert_called_once_with(message.__name__)
