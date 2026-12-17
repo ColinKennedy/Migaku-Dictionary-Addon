@@ -56,7 +56,7 @@ class AddType(str, enum.Enum):
         return cls.parse(_EXPORT_LABELS.get(label))
 
 
-def _is_blank(html: str) -> bool:
+def is_blank(html: str) -> bool:
     """Check if ``html`` has no visible content (e.g. ``""`` or ``"<br>"``)."""
     return not _BLANK_PATTERN.sub("", html)
 
@@ -78,7 +78,7 @@ def join(parts: typing.Iterable[str]) -> str:
 
     """
     return _SEPARATOR.join(
-        _strip_leading_blank(part) for part in parts if not _is_blank(part)
+        _strip_leading_blank(part) for part in parts if not is_blank(part)
     )
 
 
@@ -104,19 +104,19 @@ def merge(
     definition = _strip_leading_blank(definition)
 
     if add_type == AddType.ADD:
-        if _is_blank(definition):
+        if is_blank(definition):
             return current
 
         # NOTE: Only separate from existing text. A blank field must not start
         # with blank lines.
         #
-        if _is_blank(current):
+        if is_blank(current):
             return definition
 
         return current + _SEPARATOR + definition
 
     if add_type == AddType.NO:
-        return definition if _is_blank(current) else current
+        return definition if is_blank(current) else current
 
     # ``AddType.OVERWRITE``, None, and anything unrecognized
     return definition
