@@ -11,7 +11,7 @@ import urllib
 import requests
 from aqt import qt
 
-languages = {
+_languages = {
     "German": "de",
     "Tatar": "tt",
     "Russian": "ru",
@@ -86,7 +86,7 @@ languages = {
 }
 
 
-class ForvoSignals(qt.QObject):
+class _ForvoSignals(qt.QObject):
     resultsFound = qt.pyqtSignal(list)
     noResults = qt.pyqtSignal(str)
     finished = qt.pyqtSignal()
@@ -100,7 +100,7 @@ class Forvo(qt.QRunnable):
         super().__init__()
 
         self._selLang = language
-        self._langShortCut = languages[self._selLang]
+        self._langShortCut = _languages[self._selLang]
         self._GOOGLE_SEARCH_URL = (
             "https://forvo.com/word/◳t/#" + self._langShortCut
         )  # ◳r
@@ -109,7 +109,7 @@ class Forvo(qt.QRunnable):
             {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:10.0) \
                     Gecko/20100101 Firefox/10.0"}
         )
-        self.signals = ForvoSignals()
+        self.signals = _ForvoSignals()
 
     def _attemptFetchForvoLinks(
         self, term: str
@@ -180,7 +180,7 @@ class Forvo(qt.QRunnable):
     ) -> list[tuple[str, str, str, str]]:
         if lang and self._selLang != lang:
             self._selLang = lang
-            self._langShortCut = languages[self._selLang]
+            self._langShortCut = _languages[self._selLang]
             self._GOOGLE_SEARCH_URL = "https://forvo.com/word/◳t/#" + self._langShortCut
         query = self._GOOGLE_SEARCH_URL.replace(
             "◳t", re.sub(r'[\/\'".,&*@!#()\[\]\{\}]', "", term)

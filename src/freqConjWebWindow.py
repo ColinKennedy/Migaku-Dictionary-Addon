@@ -7,7 +7,7 @@ from aqt import qt
 
 from . import typer, webConfig
 
-addon_path = os.path.dirname(__file__)
+_addon_path = os.path.dirname(__file__)
 
 
 class FreqConjWebWindow(qt.QDialog):
@@ -31,7 +31,7 @@ class FreqConjWebWindow(qt.QDialog):
         self._mode_str = "frequency" if self._mode == self.Mode.Freq else "conjugation"
 
         self.setWindowTitle("Migaku Dictionary - Web Installer")
-        self.setWindowIcon(qt.QIcon(os.path.join(addon_path, "icons", "migaku.png")))
+        self.setWindowIcon(qt.QIcon(os.path.join(_addon_path, "icons", "migaku.png")))
 
         lyt = qt.QVBoxLayout()
         self.setLayout(lyt)
@@ -106,7 +106,7 @@ class FreqConjWebWindow(qt.QDialog):
 
         data = client.stream_content(resp)
 
-        dir_path = os.path.join(addon_path, "user_files", "db", self._mode_str)
+        dir_path = os.path.join(_addon_path, "user_files", "db", self._mode_str)
         os.makedirs(dir_path, exist_ok=True)
 
         dst_path = os.path.join(dir_path, "%s.json" % self._dst_lang)

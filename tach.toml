@@ -1,0 +1,22 @@
+source_roots = ["."]
+
+# Public interfaces used by tests or intended for external consumers.
+[[interfaces]]
+from = ["src.editor_compat"]
+expose = ["get_note"]
+
+[[interfaces]]
+from = ["src.googleimages"]
+expose = ["search"]
+
+[[interfaces]]
+from = ["src.migaku_configuration"]
+expose = ["override_configuration"]
+
+[[interfaces]]
+from = ["src.readings"]
+expose = ["is_available"]
+
+[[interfaces]]
+from = ["src.typer"]
+expose = ["DictionaryFrequencyResult"]

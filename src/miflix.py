@@ -28,7 +28,7 @@ class _Field(typing.TypedDict):
     ord: str
 
 
-def getNextBatchOfCards(
+def _getNextBatchOfCards(
     collection: collection_.Collection,
     start: _PseudoNumber,
     incrementor: _PseudoNumber,
@@ -47,16 +47,16 @@ def getNextBatchOfCards(
     )
 
 
-class MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unused-ignore]
+class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unused-ignore]
 
     def __init__(
         self,
-        application: MigakuHTTPServer,
+        application: _MigakuHTTPServer,
         request: httputil.HTTPServerRequest,
         **kwargs: typing.Any,
     ) -> None:
         super().__init__(application, request, **kwargs)
-        self.application: MigakuHTTPServer
+        self.application: _MigakuHTTPServer
 
     def set_default_headers(self) -> None:
         self.set_header("Access-Control-Allow-Origin", "*")
@@ -68,11 +68,11 @@ class MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unused
         self.addonDirectory = os.path.dirname(__file__)
         self.tempDirectory = os.path.join(self.addonDirectory, "temp")
         self.alert = self.application.alert
-        self.addCondensedAudioInProgressMessage = (
-            self.application.addCondensedAudioInProgressMessage
+        self._addCondensedAudioInProgressMessage = (
+            self.application._addCondensedAudioInProgressMessage
         )
-        self.removeCondensedAudioInProgressMessage = (
-            self.application.removeCondensedAudioInProgressMessage
+        self._removeCondensedAudioInProgressMessage = (
+            self.application._removeCondensedAudioInProgressMessage
         )
         suffix = ""
         if utils.is_win:
@@ -99,7 +99,7 @@ class MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unused
         )
 
 
-class ImportHandler(MigakuHTTPHandler):
+class _ImportHandler(_MigakuHTTPHandler):
 
     def get(self) -> None:
         self.finish("ImportHandler")
@@ -189,7 +189,7 @@ class ImportHandler(MigakuHTTPHandler):
                 )
             ):
                 thread.handlePageRefreshDuringBulkMediaImport()
-                self.removeCondensedAudioInProgressMessage()
+                self._removeCondensedAudioInProgressMessage()
                 self.finish("Cancelled through browser.")
 
                 return
@@ -223,7 +223,7 @@ class ImportHandler(MigakuHTTPHandler):
                     raise RuntimeError("No audio filename could be found.")
 
                 self.condenseAudioUsingFFMPEG(filename, timestamp, config)
-                self.removeCondensedAudioInProgressMessage()
+                self._removeCondensedAudioInProgressMessage()
 
                 return
 
@@ -239,12 +239,12 @@ class ImportHandler(MigakuHTTPHandler):
                     global_state.IS_BULK_MEDIA_EXPORT_CANCELLED
                     and previousBulkTimeStamp == timestamp
                 ):
-                    self.removeCondensedAudioInProgressMessage()
+                    self._removeCondensedAudioInProgressMessage()
                     self.finish("Exporting was cancelled.")
                     return
                 if previousBulkTimeStamp != timestamp or not bulk:
                     self.application.settings["previousBulkTimeStamp"] = timestamp
-                    self.removeCondensedAudioInProgressMessage()
+                    self._removeCondensedAudioInProgressMessage()
                     global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = False
                 condensedAudio = self.parseBoolean(
                     self.get_body_argument("condensedAudio", default=None)
@@ -260,21 +260,21 @@ class ImportHandler(MigakuHTTPHandler):
                             'You must specify a Condensed Audio Save Location.\n\nYou can do this by:\n1. Navigating to Migaku->Dictionary Settings in Anki\'s menu bar.\n2. Clicking "Choose Directory" for the "Condensed Audio Save Location"  in the bottom right of the settings window.'
                         )
                         global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = True
-                        self.removeCondensedAudioInProgressMessage()
+                        self._removeCondensedAudioInProgressMessage()
                         self.finish("Save location not set.")
                     elif self.ffmpegExists():
                         self.handleAudioFileInRequestAndReturnFilename(
                             self.copyFileToCondensedAudioDir
                         )
                         _LOGGER.info("File saved in temp dir")
-                        self.addCondensedAudioInProgressMessage()
+                        self._addCondensedAudioInProgressMessage()
                         self.finish("Exporting Condensed Audio")
                     else:
                         self.alert(
                             'The FFMPEG media encoder must be installed in order to export condensedAudio.\n\nIn order to install FFMPEG please enable MP3 Conversion in the Dictionary Settings window and click "Apply".\nFFMPEG will then be downloaded and installed automatically.'
                         )
                         global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = True
-                        self.removeCondensedAudioInProgressMessage()
+                        self._removeCondensedAudioInProgressMessage()
                         self.finish("FFMPEG not installed.")
                     return
                 else:
@@ -362,7 +362,7 @@ class ImportHandler(MigakuHTTPHandler):
             handler_.write(handler["body"].encode())
 
 
-class LearningStatusHandler(MigakuHTTPHandler):
+class _LearningStatusHandler(_MigakuHTTPHandler):
 
     def get(self) -> None:
         self.finish("LearningStatusHandler")
@@ -468,14 +468,14 @@ class LearningStatusHandler(MigakuHTTPHandler):
         return json.dumps(modelData)
 
     def getCards(self, start: _PseudoNumber, incrementor: _PseudoNumber) -> str:
-        cards = getNextBatchOfCards(self.mw.col, start, incrementor)
+        cards = _getNextBatchOfCards(self.mw.col, start, incrementor)
         bracketPattern = "\[[^]\n]*?\]"
         for card in cards:
             card[1] = re.sub(bracketPattern, "", card[1])
         return json.dumps(cards)
 
 
-class SearchHandler(MigakuHTTPHandler):
+class _SearchHandler(_MigakuHTTPHandler):
 
     def get(self) -> None:
         self.finish("SearchHandler")
@@ -493,20 +493,20 @@ class SearchHandler(MigakuHTTPHandler):
         self.finish("Invalid Request")
 
 
-class MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ignore]
+class _MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ignore]
 
     PROTOCOL_VERSION = 2
 
-    def __init__(self, thread: MigakuServerThread, mw: main.AnkiQt) -> None:
+    def __init__(self, thread: _MigakuServerThread, mw: main.AnkiQt) -> None:
         self.mw = mw
         self.previousBulkTimeStamp = 0
         self.thread = thread
         handlers: typing.Sequence[
             tuple[str, typing.Type[tornado.web.RequestHandler]]
         ] = [
-            (r"/import", ImportHandler),
-            (r"/learning-statuses", LearningStatusHandler),
-            (r"/search", SearchHandler),
+            (r"/import", _ImportHandler),
+            (r"/learning-statuses", _LearningStatusHandler),
+            (r"/search", _SearchHandler),
         ]
 
         settings: dict[str, typing.Any] = {"mw": mw}
@@ -522,11 +522,11 @@ class MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ign
     def alert(self, message: str) -> None:
         self.thread.alert(message)
 
-    def addCondensedAudioInProgressMessage(self) -> None:
-        self.thread.addCondensedAudioInProgressMessage()
+    def _addCondensedAudioInProgressMessage(self) -> None:
+        self.thread._addCondensedAudioInProgressMessage()
 
-    def removeCondensedAudioInProgressMessage(self) -> None:
-        self.thread.removeCondensedAudioInProgressMessage()
+    def _removeCondensedAudioInProgressMessage(self) -> None:
+        self.thread._removeCondensedAudioInProgressMessage()
 
     def checkVersion(self, version: typing.Optional[int]) -> bool:
         if version is None or version < self.PROTOCOL_VERSION:
@@ -542,7 +542,7 @@ class MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ign
         return True
 
 
-class MigakuServerThread(qt.QThread):
+class _MigakuServerThread(qt.QThread):
 
     alertUser = qt.pyqtSignal(str)
     exportingCondensed = qt.pyqtSignal()
@@ -551,7 +551,7 @@ class MigakuServerThread(qt.QThread):
     def __init__(self, mw: main.AnkiQt) -> None:
         super().__init__()
         self.mw = mw
-        self.server = MigakuHTTPServer(self, mw)
+        self.server = _MigakuHTTPServer(self, mw)
         self.start()
 
     def run(self) -> None:
@@ -561,21 +561,21 @@ class MigakuServerThread(qt.QThread):
     def alert(self, message: str) -> None:
         self.alertUser.emit(message)
 
-    def addCondensedAudioInProgressMessage(self) -> None:
+    def _addCondensedAudioInProgressMessage(self) -> None:
         self.exportingCondensed.emit()
 
-    def removeCondensedAudioInProgressMessage(self) -> None:
+    def _removeCondensedAudioInProgressMessage(self) -> None:
         self.notExportingCondensed.emit()
 
 
-def addCondensedAudioInProgressMessage() -> None:
+def _addCondensedAudioInProgressMessage() -> None:
     title = miutils.get_main_window().windowTitle()
     msg = " (Condensed Audio Exporting in Progress)"
     if msg not in title:
         miutils.get_main_window().setWindowTitle(title + msg)
 
 
-def removeCondensedAudioInProgressMessage() -> None:
+def _removeCondensedAudioInProgressMessage() -> None:
     title = miutils.get_main_window().windowTitle()
     msg = " (Condensed Audio Exporting in Progress)"
     if msg in title:
@@ -583,7 +583,7 @@ def removeCondensedAudioInProgressMessage() -> None:
 
 
 def initialize() -> None:
-    serverThread = MigakuServerThread(miutils.get_main_window())
+    serverThread = _MigakuServerThread(miutils.get_main_window())
     serverThread.alertUser.connect(miInfo)
-    serverThread.exportingCondensed.connect(addCondensedAudioInProgressMessage)
-    serverThread.notExportingCondensed.connect(removeCondensedAudioInProgressMessage)
+    serverThread.exportingCondensed.connect(_addCondensedAudioInProgressMessage)
+    serverThread.notExportingCondensed.connect(_removeCondensedAudioInProgressMessage)

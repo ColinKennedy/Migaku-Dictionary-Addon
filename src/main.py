@@ -52,7 +52,7 @@ from . import (
 _IS_EXPORTING_DEFINITIONS = False
 _MENU = None
 _LOGGER = logging.getLogger(__name__)
-T = typing.TypeVar("T")
+_T = typing.TypeVar("_T")
 
 
 class _ExporterBaseWidget(qt.QWidget):
@@ -99,7 +99,7 @@ def _get_configuration() -> typer.Configuration:
     )
 
 
-def _verify(item: typing.Optional[T]) -> T:
+def _verify(item: typing.Optional[_T]) -> _T:
     if item is not None:
         return item
 
@@ -117,7 +117,7 @@ def _get_original(
     raise RuntimeError(f'No original function found for "{instance}".')
 
 
-def window_loaded() -> None:
+def _window_loaded() -> None:
     migaku_configuration.initialize_by_namespace()
     _IS_EXPORTING_DEFINITIONS = False
     migaku_settings.clear()
@@ -856,4 +856,4 @@ def window_loaded() -> None:
 
 
 def initialize() -> None:
-    gui_hooks.main_window_did_init.append(window_loaded)
+    gui_hooks.main_window_did_init.append(_window_loaded)

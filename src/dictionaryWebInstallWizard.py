@@ -12,13 +12,13 @@ from PyQt6.QtCore import Qt
 
 from . import dictdb, migaku_wizard, typer, webConfig
 
-addon_path = os.path.dirname(__file__)
+_addon_path = os.path.dirname(__file__)
 
 _LOGGER = logging.getLogger(__name__)
-T = typing.TypeVar("T")
+_T = typing.TypeVar("_T")
 
 
-class NoAutoSelectLineEdit(qt.QLineEdit):
+class _NoAutoSelectLineEdit(qt.QLineEdit):
 
     # TODO: @ColinKennedy - Do I need return bool?
     def focusInEvent(self, e: typing.Optional[qt.QFocusEvent]) -> None:
@@ -48,12 +48,14 @@ class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
         self.dictionary_server_root: typing.Optional[str] = None
 
         self.setWindowTitle("Migaku Dictionary - Web Installer")
-        self.setWindowIcon(qt.QIcon(os.path.join(addon_path, "icons", "migaku.png")))
+        self.setWindowIcon(qt.QIcon(os.path.join(_addon_path, "icons", "migaku.png")))
 
-        server_add_page = self.add_page(ServerAskPage(self))
-        dict_select_page = self.add_page(DictionarySelectPage(self), server_add_page)
-        dict_confirm_page = self.add_page(DictionaryConfirmPage(self), dict_select_page)
-        self.add_page(DictionaryInstallPage(self), dict_confirm_page)
+        server_add_page = self.add_page(_ServerAskPage(self))
+        dict_select_page = self.add_page(_DictionarySelectPage(self), server_add_page)
+        dict_confirm_page = self.add_page(
+            _DictionaryConfirmPage(self), dict_select_page
+        )
+        self.add_page(_DictionaryInstallPage(self), dict_confirm_page)
 
         self.resize(*self.INITIAL_SIZE)
 
@@ -63,10 +65,10 @@ class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
         return wizard.exec()
 
 
-class ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
+class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
 
     def __init__(self, wizard: DictionaryWebInstallWizard) -> None:
-        super(ServerAskPage, self).__init__(wizard)
+        super(_ServerAskPage, self).__init__(wizard)
 
         self.title = "Select Dictionary Server"
 
@@ -85,7 +87,7 @@ class ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
         server_lyt = qt.QHBoxLayout()
         lyt.addLayout(server_lyt)
 
-        self.server_line = NoAutoSelectLineEdit()
+        self.server_line = _NoAutoSelectLineEdit()
         self.server_line.setPlaceholderText("Insert Dictionary Server Address")
         server_lyt.addWidget(self.server_line)
 
@@ -126,10 +128,10 @@ class ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
         return True
 
 
-class DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
+class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
 
     def __init__(self, wizard: DictionaryWebInstallWizard) -> None:
-        super(DictionarySelectPage, self).__init__(wizard)
+        super(_DictionarySelectPage, self).__init__(wizard)
 
         self.title = "Select the dictionaries you want to install"
 
@@ -278,14 +280,14 @@ class DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard
         return True
 
 
-class DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
+class _DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
 
     def __init__(
         self,
         wizard: DictionaryWebInstallWizard,
         can_select_none: bool = False,
     ) -> None:
-        super(DictionaryConfirmPage, self).__init__(wizard)
+        super(_DictionaryConfirmPage, self).__init__(wizard)
 
         self.can_select_none = can_select_none
 
@@ -366,7 +368,7 @@ class DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
         self.refresh_wizard_states()
 
 
-class DictionaryInstallPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
+class _DictionaryInstallPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
     def __init__(
         self, wizard: DictionaryWebInstallWizard, is_last_page: bool = True
     ) -> None:
@@ -394,7 +396,7 @@ class DictionaryInstallPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
         lyt.addWidget(self.log_box)
 
         self.is_complete = False
-        self.install_thread: typing.Optional[InstallThread] = None
+        self.install_thread: typing.Optional[_InstallThread] = None
 
     def _add_log(self, txt: str) -> None:
         self.log_box.moveCursor(QtGui.QTextCursor.MoveOperation.End)
@@ -466,7 +468,7 @@ class DictionaryInstallPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
         install_conj = self.wizard.dictionary_install_conjugation
         force_lang = self.wizard.dictionary_force_lang
 
-        self.install_thread = InstallThread(
+        self.install_thread = _InstallThread(
             server_root, install_index, install_freq, install_conj, force_lang
         )
         self.install_thread.finished.connect(self._on_thread_finish)
@@ -475,7 +477,7 @@ class DictionaryInstallPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
         self.install_thread.start()
 
 
-class InstallThread(qt.QThread):
+class _InstallThread(qt.QThread):
 
     progress_update = qt.pyqtSignal(int)
     log_update = qt.pyqtSignal(str)
@@ -524,10 +526,10 @@ class InstallThread(qt.QThread):
 
         self.log_update.emit("Installing %d dictionaries..." % num_dicts)
 
-        freq_path = os.path.join(addon_path, "user_files", "db", "frequency")
+        freq_path = os.path.join(_addon_path, "user_files", "db", "frequency")
         os.makedirs(freq_path, exist_ok=True)
 
-        conj_path = os.path.join(addon_path, "user_files", "db", "conjugation")
+        conj_path = os.path.join(_addon_path, "user_files", "db", "conjugation")
         os.makedirs(conj_path, exist_ok=True)
 
         for l in self._install_index:
@@ -619,7 +621,7 @@ class InstallThread(qt.QThread):
         self.log_update.emit("All done.")
 
 
-def _verify(value: typing.Optional[T]) -> T:
+def _verify(value: typing.Optional[_T]) -> _T:
     if value is not None:
         return value
 

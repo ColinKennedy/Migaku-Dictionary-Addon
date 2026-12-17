@@ -23,16 +23,16 @@ from . import (
     typer,
 )
 
-verNumber = "1.3.8"
-T = typing.TypeVar("T")
+_verNumber = "1.3.8"
+_T = typing.TypeVar("_T")
 
 
-def attemptOpenLink(cmd: str) -> None:
+def _attemptOpenLink(cmd: str) -> None:
     if cmd.startswith("openLink:"):
         aqt_utils.openLink(cmd[9:])
 
 
-class MigakuSVG(QtSvgWidgets.QSvgWidget):
+class _MigakuSVG(QtSvgWidgets.QSvgWidget):
     clicked = qt.pyqtSignal()
 
     # TODO: @ColinKennedy Check if this returns bool
@@ -40,7 +40,7 @@ class MigakuSVG(QtSvgWidgets.QSvgWidget):
         self.clicked.emit()
 
 
-class MigakuLabel(qt.QLabel):
+class _MigakuLabel(qt.QLabel):
     clicked = qt.pyqtSignal()
 
     def __init__(self, parent: typing.Optional[qt.QWidget] = None):
@@ -383,7 +383,7 @@ class SettingsGui(qt.QTabWidget):
             self.resize(920, 550)
         # self.setContextMenuPolicy(qt.Qt.NoContextMenu)
         self.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.NoContextMenu)
-        self.setWindowTitle("Migaku Dictionary Settings (Ver. " + verNumber + ")")
+        self.setWindowTitle("Migaku Dictionary Settings (Ver. " + _verNumber + ")")
         self.addonPath = path
         self.setWindowIcon(
             qt.QIcon(os.path.join(self.addonPath, "icons", "migaku.png"))
@@ -961,8 +961,8 @@ class SettingsGui(qt.QTabWidget):
     def _cleanDictName(self, name: str) -> str:
         return re.sub(r"l\d+name", "", name)
 
-    def _getSVGWidget(self, name: str) -> MigakuSVG:
-        widget = MigakuSVG(os.path.join(self.addonPath, "icons", name))
+    def _getSVGWidget(self, name: str) -> _MigakuSVG:
+        widget = _MigakuSVG(os.path.join(self.addonPath, "icons", name))
         widget.setFixedSize(27, 27)
         return widget
 
@@ -983,7 +983,7 @@ class SettingsGui(qt.QTabWidget):
         profile.setHttpUserAgent(
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/35.0.1916.47 Safari/537.36"
         )
-        _verify(guide.page())._bridge.onCmd = attemptOpenLink  # type: ignore[attr-defined,unused-ignore]
+        _verify(guide.page())._bridge.onCmd = _attemptOpenLink  # type: ignore[attr-defined,unused-ignore]
         html, url = self._getHTML()
         _verify(guide.page()).setHtml(html, url)
         guide.setObjectName("tab_4")
@@ -1155,7 +1155,7 @@ class SettingsGui(qt.QTabWidget):
             event.accept()
 
 
-def _verify(item: typing.Optional[T]) -> T:
+def _verify(item: typing.Optional[_T]) -> _T:
     if item is not None:
         return item
 

@@ -23,7 +23,7 @@ _NOT_SET_FREQUENCY = 999999  # NOTE: This means "not frequent or frequency is no
 _LOGGER = logging.getLogger(__name__)
 _FrequencyDict = dict[tuple[str, str], int]
 _ADDON_PATH = os.path.dirname(os.path.realpath(__file__))
-T = typing.TypeVar("T")
+_T = typing.TypeVar("_T")
 
 
 class _FrequencyEntryValue(typing.TypedDict):
@@ -68,7 +68,7 @@ class _FlatDictionary:
         def _get(type_: typing.Any) -> typing.Callable[[typing.Any], bool]:
 
             @functools.wraps(_get)
-            def wrapper(value: T) -> typing.Optional[T]:
+            def wrapper(value: _T) -> typing.Optional[_T]:
                 if not isinstance(value, type_):
                     return None
 
