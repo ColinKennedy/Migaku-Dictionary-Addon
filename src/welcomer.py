@@ -1,3 +1,5 @@
+"""Load the welcome screen shown in the dictionary window."""
+
 import os
 
 from anki import utils

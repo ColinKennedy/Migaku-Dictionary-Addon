@@ -1,3 +1,5 @@
+"""The dialog that imports and manages dictionaries."""
+
 from __future__ import annotations
 
 import functools
@@ -192,7 +194,10 @@ def _group_dictionaries_by_language(db: dictdb.DictDB) -> dict[str, list[str]]:
 
 
 class DictionaryManagerWidget(qt.QWidget):
+    """The panel that adds, removes and configures languages and dictionaries."""
+
     def __init__(self, parent: typing.Optional[qt.QWidget] = None) -> None:
+        """Build the language tree and the option buttons."""
         super().__init__(parent)
 
         # wanna-split: ignore[WS209]
@@ -1179,6 +1184,7 @@ def importDict(
     path: typing.Union[io.BytesIO, str],
     dict_name: str,
 ) -> None:
+    """Import a dictionary archive into a language."""
     db = dictdb.get()
 
     with zipfile.ZipFile(path) as zfile:

@@ -1,3 +1,5 @@
+"""Fill card exporter notes with dictionary definitions."""
+
 from __future__ import annotations
 
 import re
@@ -59,6 +61,7 @@ def addDefinitionsToCardExporterNote(
     term: str,
     dictionaryConfigurations: typing.Iterable[typer.DictionaryConfiguration],
 ) -> notes_.Note:
+    """Add definitions of a term to the configured fields of a note."""
     config = typing.cast(
         typer.Configuration, miutils.get_main_window().addonManager.getConfig(__name__)
     )
@@ -113,6 +116,7 @@ def formatDefinitions(
     fb: str,
     bb: str,
 ) -> str:
+    """Format search results as the HTML that is written into a note field."""
     definitions: list[str] = []
 
     for r in results:

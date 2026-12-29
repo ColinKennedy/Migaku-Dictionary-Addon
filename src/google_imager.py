@@ -1,3 +1,5 @@
+"""Download Google Images results into Anki's media folder."""
+
 import time
 import typing
 from urllib import request
@@ -60,6 +62,7 @@ def _download_image(
 
 
 def export_images(term: str, howMany: int) -> str:
+    """Search for a term's images and export them to the current card."""
     global _INSTANCE
 
     config = miutils.get_main_window().addonManager.getConfig(__name__)

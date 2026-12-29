@@ -1,3 +1,5 @@
+"""Download the FFmpeg binary used to convert audio to MP3."""
+
 import logging
 import os
 import stat
@@ -14,7 +16,10 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class FFMPEGInstaller:
+    """Install FFmpeg into the add-on folder when it is needed."""
+
     def __init__(self, mw: main.AnkiQt) -> None:
+        """Work out where the FFmpeg binary for this platform belongs."""
         super().__init__()
 
         self._mw = mw
@@ -158,6 +163,7 @@ class FFMPEGInstaller:
         )
 
     def installFFMPEG(self) -> None:
+        """Download FFmpeg if MP3 conversion needs it and it is missing."""
         config = self._get_configuration()
 
         if (
@@ -222,4 +228,5 @@ def _window_loaded() -> None:
 
 
 def initialize() -> None:
+    """Register the FFmpeg setup to run when Anki's main window loads."""
     gui_hooks.main_window_did_init.append(_window_loaded)

@@ -1,3 +1,5 @@
+"""A local web server that the Migaku browser extension talks to."""
+
 from __future__ import annotations
 
 import asyncio
@@ -657,6 +659,7 @@ def _removeCondensedAudioInProgressMessage() -> None:
 
 
 def initialize() -> None:
+    """Start the server thread and connect its signals."""
     serverThread = _MigakuServerThread(miutils.get_main_window())
     serverThread.alertUser.connect(miInfo)
     serverThread.exportingCondensed.connect(_addCondensedAudioInProgressMessage)

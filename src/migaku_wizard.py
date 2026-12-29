@@ -1,3 +1,5 @@
+"""A small wizard dialog made of pages linked by Back and Next."""
+
 from __future__ import annotations
 
 import typing
@@ -9,7 +11,10 @@ T = typing.TypeVar("T", bound="MiWizard", covariant=True)
 
 # TODO: @ColinKennedy - What is all this? An abstract class without using ``abc``?
 class MiWizardPage(typing.Generic[T], qt.QWidget):
+    """One page of a ``MiWizard``."""
+
     def __init__(self, parent: typing.Optional[qt.QWidget] = None) -> None:
+        """Set the page's default titles and button states."""
         super().__init__(parent)
 
         self.wizard: typing.Optional[T] = None
@@ -30,27 +35,36 @@ class MiWizardPage(typing.Generic[T], qt.QWidget):
         self.cancel_visible = True
 
     def on_show(self, is_next: bool) -> None:
+        """React to the page being shown."""
         pass
 
     def on_hide(self, is_next: bool, is_back: bool) -> None:
+        """React to the page being hidden."""
         pass
 
     def on_back(self) -> bool:
+        """Decide whether the wizard may go back from this page."""
         return True
 
     def on_next(self) -> bool:
+        """Decide whether the wizard may advance from this page."""
         return True
 
     def on_cancel(self) -> bool:
+        """Decide whether the wizard may be cancelled from this page."""
         return True
 
     def refresh_wizard_states(self) -> None:
+        """Ask the wizard to reread this page's titles and buttons."""
         if self.wizard:
             self.wizard.refresh_states()
 
 
 class MiWizard(qt.QDialog):
+    """A dialog that shows one page at a time with navigation buttons."""
+
     def __init__(self, parent: typing.Optional[qt.QWidget] = None) -> None:
+        """Build the wizard's header, page area and buttons."""
         super(MiWizard, self).__init__(parent)
 
         self._current_page: typing.Optional[MiWizardPage[MiWizard]] = None
@@ -145,6 +159,7 @@ class MiWizard(qt.QDialog):
         next_page: typing.Optional[MiWizardPage[MiWizard]] = None,
         back_populate: bool = True,
     ) -> MiWizardPage[MiWizard]:
+        """Add a page and link it to its neighbours."""
         page.wizard = self
         page.hide()
         page_lyt = page.layout()
@@ -170,6 +185,7 @@ class MiWizard(qt.QDialog):
         back_page: typing.Optional[MiWizardPage[MiWizard]],
         back_populate: bool = True,
     ) -> None:
+        """Set which page Back leads to."""
         self._page_back[page] = back_page
 
         if back_populate and back_page:
@@ -181,6 +197,7 @@ class MiWizard(qt.QDialog):
         next_page: typing.Optional[MiWizardPage[MiWizard]],
         back_populate: bool = True,
     ) -> None:
+        """Set which page Next leads to."""
         self._page_next[page] = next_page
 
         if back_populate and next_page:
@@ -189,6 +206,7 @@ class MiWizard(qt.QDialog):
     def set_current_page(
         self, page: MiWizardPage[MiWizard], is_next: bool = False, is_back: bool = False
     ) -> None:
+        """Switch to another page."""
         if self._current_page:
             self._current_page.on_hide(is_next, is_back)
             self._current_page.hide()
@@ -202,6 +220,7 @@ class MiWizard(qt.QDialog):
         page.show()
 
     def back(self) -> None:
+        """Go to the previous page."""
         if not self._current_page:
             return
 
@@ -214,6 +233,7 @@ class MiWizard(qt.QDialog):
             self.set_current_page(back_page, is_back=True)
 
     def next(self) -> None:
+        """Go to the next page, or finish on the last one."""
         if not self._current_page:
             return
 
@@ -228,6 +248,7 @@ class MiWizard(qt.QDialog):
             self.accept()
 
     def cancel(self) -> None:
+        """Close the wizard if the current page and the wizard allow it."""
         if self._current_page:
             if not self._current_page.on_cancel():
                 return
@@ -238,9 +259,11 @@ class MiWizard(qt.QDialog):
         self.reject()
 
     def on_cancel(self) -> bool:
+        """Decide whether the wizard may be cancelled."""
         return True
 
     def refresh_states(self) -> None:
+        """Update the header and buttons from the current page."""
         if self._current_page:
             # wanna-split: ignore[WS209]
             header_text = self._make_header_text(self._current_page)
@@ -287,6 +310,7 @@ class MiWizard(qt.QDialog):
         return header_text
 
     def closeEvent(self, event: typing.Optional[qt.QCloseEvent]) -> None:
+        """Treat closing the window as cancelling."""
         self.cancel()
 
         if event:

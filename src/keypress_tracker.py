@@ -1,3 +1,5 @@
+"""Track which keys are held down to detect global hotkeys."""
+
 from anki import utils
 
 from . import threader
@@ -6,10 +8,12 @@ _CURRENTLY_PRESSED: list[str] = []
 
 
 def clear() -> None:
+    """Forget every held key."""
     _CURRENTLY_PRESSED.clear()
 
 
 def get() -> list[str]:
+    """Get the keys that are currently held down."""
     return _CURRENTLY_PRESSED
 
 
@@ -22,6 +26,7 @@ def _remember_pressed_key(keyList: list[str]) -> None:
 
 
 def capture_key(keyList: list[str]) -> None:
+    """Record a key press and run any hotkey it completes."""
     _remember_pressed_key(keyList)
 
     thread = threader.get()
@@ -113,6 +118,7 @@ def capture_key(keyList: list[str]) -> None:
 
 
 def release_key(keyList: list[str]) -> None:
+    """Forget a key that was released."""
     key = keyList[0]
 
     try:

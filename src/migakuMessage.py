@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+"""Announce new Migaku videos after an update."""
+
 import os
 import re
 import typing
@@ -248,4 +250,5 @@ def _attemptShowMigakuBrandUpdateMessage() -> None:
 
 
 def initialize() -> None:
+    """Register the announcement to run when a profile loads."""
     addHook("profileLoaded", _attemptShowMigakuBrandUpdateMessage)

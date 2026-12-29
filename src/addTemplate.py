@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+"""The dialog that creates and edits export templates."""
+
 from __future__ import annotations
 
 import typing
@@ -19,6 +21,8 @@ _Template = typer.ExportTemplate
 
 
 class TemplateEditor(qt.QDialog):
+    """Edit which note fields each part of an exported card goes into."""
+
     def __init__(
         self,
         mw: main.AnkiQt,
@@ -27,6 +31,7 @@ class TemplateEditor(qt.QDialog):
         toEdit: typing.Optional[_Template] = None,
         tName: str = "",
     ) -> None:
+        """Build the dialog, optionally filled in with an existing template."""
         super().__init__(parent, qt.Qt.WindowType.Window)
 
         self._new = False
@@ -372,6 +377,7 @@ class TemplateEditor(qt.QDialog):
     def loadTemplateEditor(
         self, toEdit: typing.Optional[_Template] = None, tName: str = ""
     ) -> None:
+        """Fill the dialog with a saved template, or blank it for a new one."""
         self._clearTemplateEditor()
 
         self._loadDictionaries()

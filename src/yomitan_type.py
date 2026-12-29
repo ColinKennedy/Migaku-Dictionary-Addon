@@ -25,6 +25,8 @@ class _DictionaryEntryDefinition(typing.TypedDict):
 
 
 class DictionaryEntryWithExamples(typing.TypedDict):
+    """A Yomitan dictionary entry that carries example sentences."""
+
     # Example:
     #
     # {

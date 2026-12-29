@@ -1,5 +1,7 @@
-"""Decide what a note field should contain after "Send this definition" or
-"Export Definitions"."""
+"""Decide what a note field should contain after sending definitions.
+
+This covers "Send this definition" and "Export Definitions".
+"""
 
 import enum
 import re

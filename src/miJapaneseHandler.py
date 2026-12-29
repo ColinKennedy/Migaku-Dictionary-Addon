@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 
 
+"""Generate readings for Japanese note fields."""
+
 import typing
 
 from anki import notes
@@ -10,7 +12,10 @@ from . import japanese_fields, readings
 
 
 class miJHandler:
+    """Add Japanese readings through Migaku's Japanese add-on."""
+
     def __init__(self, mw: main.AnkiQt) -> None:
+        """Look up the fields that are registered for readings."""
         super().__init__()
 
         self._mw = mw
@@ -41,6 +46,7 @@ class miJHandler:
         return activeNotes
 
     def attemptGenerate(self, note: notes.Note) -> notes.Note:
+        """Return the note unchanged."""
         # TODO: @ColinKennedy - fetchParsedField doesn't exist. And the git
         # history says it never did. So this method can probably be removed.
         #

@@ -1,3 +1,5 @@
+"""Warn users who run a 32-bit version of Anki."""
+
 from anki import hooks, utils
 from aqt import qt
 from aqt import utils as aqt_utils
@@ -20,4 +22,5 @@ def _checkForThirtyTwo() -> None:
 
 
 def initialize() -> None:
+    """Register the 32-bit check to run when a profile loads."""
     hooks.addHook("profileLoaded", _checkForThirtyTwo)

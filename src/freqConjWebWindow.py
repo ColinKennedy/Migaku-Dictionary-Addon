@@ -1,3 +1,5 @@
+"""The dialog that downloads frequency and conjugation data."""
+
 import enum
 import os
 import typing
@@ -11,7 +13,11 @@ _addon_path = os.path.dirname(__file__)
 
 
 class FreqConjWebWindow(qt.QDialog):
+    """Pick a language and download its frequency or conjugation data."""
+
     class Mode(enum.Enum):
+        """The kind of data being downloaded."""
+
         Freq = (0,)
         Conj = (1,)
 
@@ -24,6 +30,7 @@ class FreqConjWebWindow(qt.QDialog):
         mode: Mode,
         parent: typing.Optional[qt.QWidget] = None,
     ) -> None:
+        """Build the list of downloadable languages."""
         super().__init__()
         self._dst_lang = dst_lang
         self._mode = mode
@@ -140,6 +147,7 @@ class FreqConjWebWindow(qt.QDialog):
         dst_lang: str,
         mode: Mode,
     ) -> typing.Union[qt.QDialog.DialogCode, int]:
+        """Fetch the server's index and show the dialog."""
         index_data = webConfig.download_index()
 
         if index_data is None:

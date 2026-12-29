@@ -1,3 +1,5 @@
+"""Download dictionary indexes from a dictionary server."""
+
 from __future__ import annotations
 
 import json
@@ -11,6 +13,7 @@ DEFAULT_SERVER = "dicts.migaku.io"
 
 
 def normalize_url(url: str) -> str:
+    """Add a missing scheme to a server URL and drop trailing slashes."""
     if not url.startswith("http"):
         url = "http://" + url
 
@@ -23,6 +26,7 @@ def normalize_url(url: str) -> str:
 def download_index(
     server_url: str = DEFAULT_SERVER,
 ) -> typing.Optional[typer.DictionaryLanguageIndex2Pack]:
+    """Fetch and parse a server's dictionary index, or ``None`` if that fails."""
     server_url = normalize_url(server_url)
 
     index_url = server_url + "/index.json"

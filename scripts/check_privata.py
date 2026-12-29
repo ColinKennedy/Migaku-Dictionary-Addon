@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def main():
+    """Run privatable on a temporary copy of the source without the vendored code."""
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         package = root / "src"

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+"""Connect the add-on to Anki's windows, menus and editors."""
+
 from __future__ import annotations
 
 import functools
@@ -918,4 +920,5 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
 
 
 def initialize() -> None:
+    """Register the add-on's setup to run when Anki's main window loads."""
     gui_hooks.main_window_did_init.append(_window_loaded)
