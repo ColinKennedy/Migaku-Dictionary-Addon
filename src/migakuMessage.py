@@ -43,54 +43,66 @@ def _saveConfiguration(newConf: dict[str, object]) -> None:
     miutils.get_main_window().addonManager.writeConfig(__name__, newConf)
 
 
+def _make_video_embeds(videoIds: list[str]) -> list[str]:
+    videoEmbeds = []
+    count = 0
+
+    for vid in videoIds:
+        if count > 6:
+            break
+
+        count += 1
+
+        if count == 1:
+            videoEmbeds.append("<h2>Check Out Our Latest Release:</h2>")
+            videoEmbeds.append(
+                '<div class="iframe-wrapper"><div class="clickable-video-link" data-vid="'
+                + vid
+                + '"></div><iframe width="640" height="360" src="https://www.youtube.com/embed/'
+                + vid
+                + '" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
+            )
+        else:
+            if count == 2:
+                videoEmbeds.append("<h2>Previous Videos:</h2>")
+
+            videoEmbeds.append(
+                '<div class="iframe-wrapper" style="display:inline-block"><div class="clickable-video-link" data-vid="'
+                + vid
+                + '"></div><iframe width="320" height="180" src="https://www.youtube.com/embed/'
+                + vid
+                + '" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
+            )
+
+    return videoEmbeds
+
+
+def _get_latest_video_ids() -> list[str]:
+    # wanna-split: ignore[WS201]
+    resp = req.get("https://www.youtube.com/channel/UCQFe3x4WAgm7joN5daMm5Ew/videos")
+    pattern = r'\{"videoId"\:"(.*?)"'
+    matches = re.findall(pattern, resp.text)
+    videoIds = list(dict.fromkeys(matches))
+
+    return videoIds
+
+
 # TODO: @ColinKennedy remove try/except
 def _getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
     try:
-        resp = req.get(
-            "https://www.youtube.com/channel/UCQFe3x4WAgm7joN5daMm5Ew/videos"
-        )
-        pattern = r'\{"videoId"\:"(.*?)"'
-        matches = re.findall(pattern, resp.text)
-        videoIds = list(dict.fromkeys(matches))
+        videoIds = _get_latest_video_ids()
 
-        videoEmbeds = []
-        count = 0
-
-        for vid in videoIds:
-            if count > 6:
-                break
-
-            count += 1
-
-            if count == 1:
-                videoEmbeds.append("<h2>Check Out Our Latest Release:</h2>")
-                videoEmbeds.append(
-                    '<div class="iframe-wrapper"><div class="clickable-video-link" data-vid="'
-                    + vid
-                    + '"></div><iframe width="640" height="360" src="https://www.youtube.com/embed/'
-                    + vid
-                    + '" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
-                )
-            else:
-                if count == 2:
-                    videoEmbeds.append("<h2>Previous Videos:</h2>")
-
-                videoEmbeds.append(
-                    '<div class="iframe-wrapper" style="display:inline-block"><div class="clickable-video-link" data-vid="'
-                    + vid
-                    + '"></div><iframe width="320" height="180" src="https://www.youtube.com/embed/'
-                    + vid
-                    + '" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
-                )
+        videoEmbeds = _make_video_embeds(videoIds)
 
         return "".join(videoEmbeds), videoIds[0]
     except BaseException:
         return None, None
 
 
-def _miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
+def _make_message_box(parent: typing.Optional[qt.QWidget]) -> qt.QMessageBox:
     title = "Migaku"
 
+    # wanna-split: ignore[WS201]
     parent = (
         parent
         or miutils.get_main_window().app.activeWindow()
@@ -101,6 +113,12 @@ def _miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
     mb = qt.QMessageBox(parent)
     mb.setWindowIcon(icon)
     mb.setWindowTitle(title)
+
+    return mb
+
+
+def _miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
+    mb = _make_message_box(parent)
     cb = qt.QCheckBox("Don't show me the welcome screen again.")
     wv = webview.AnkiWebView()
     page = _verify(wv.page())

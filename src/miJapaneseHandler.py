@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 
 
+import typing
+
 from anki import notes
 from aqt import main
 
@@ -21,7 +23,15 @@ class miJHandler:
 
         # TODO: @ColinKennedy - This type-cast is a total guess. Check later.
         activeNotes: dict[str, list[str]]
-        activeNotes, _ = self._mw.CSSJSHandler.getWrapperDict()
+        activeNotes = self._get_unique_wrapper_names()
+
+        return activeNotes
+
+    def _get_unique_wrapper_names(self) -> dict[str, list[str]]:
+        activeNotes, _ = typing.cast(
+            tuple[dict[str, list[str]], object],
+            getattr(self._mw, "CSSJSHandler").getWrapperDict(),
+        )
 
         for noteType in activeNotes:
             activeNotes[noteType] = list(

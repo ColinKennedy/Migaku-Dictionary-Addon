@@ -8,7 +8,7 @@ from anki import utils
 from aqt import main, qt
 from aqt import utils as aqt_utils
 from aqt import webview
-from PyQt6 import QtSvgWidgets
+from PyQt6 import QtSvgWidgets, QtWebEngineCore
 
 from . import (
     addDictGroup,
@@ -47,6 +47,24 @@ class _MigakuLabel(qt.QLabel):
     # TODO: @ColinKennedy Check if this returns bool
     def mousePressEvent(self, ev: typing.Optional[qt.QMouseEvent]) -> None:
         self.clicked.emit()
+
+
+def _get_web_profile(guide: webview.AnkiWebView) -> QtWebEngineCore.QWebEngineProfile:
+    profile = _verify(guide.page()).profile()
+
+    if not profile:
+        raise RuntimeError("No Anki profile could be found.")
+
+    return profile
+
+
+def _get_template_header(groupTemplates: qt.QTableWidget) -> qt.QHeaderView:
+    tableHeader = groupTemplates.horizontalHeader()
+
+    if not tableHeader:
+        raise RuntimeError("Group templates has no horizontal header.")
+
+    return tableHeader
 
 
 class SettingsGui(qt.QTabWidget):
@@ -444,12 +462,17 @@ class SettingsGui(qt.QTabWidget):
         self.show()
 
     def _get_group_text(self, row: int) -> str:
+        item = self._get_group_name_item(row)
+
+        return item.text()
+
+    def _get_group_name_item(self, row: int) -> qt.QTableWidgetItem:
         item = self._dictGroups.item(row, 0)
 
         if not item:
             raise RuntimeError(f'No dict group could be found for "{row}"')
 
-        return item.text()
+        return item
 
     def _initTooltips(self) -> None:
         self._addDictGroup.setToolTip(
@@ -556,6 +579,15 @@ class SettingsGui(qt.QTabWidget):
         # TODO: @ColinKennedy fix the cyclic import later
         from . import migaku_dictionary
 
+        self._apply_settings()
+
+        if migaku_dictionary.get_visible_dictionary():
+            miutils.miInfo(
+                "Please be aware that the dictionary window will not reflect any setting changes until it is closed and reopened.",
+                level="not",
+            )
+
+    def _apply_settings(self) -> None:
         nc = self._getConfig()
         nc["dictOnStart"] = self._openOnStart.isChecked()
         nc["highlightSentences"] = self._highlightSentence.isChecked()
@@ -594,12 +626,6 @@ class SettingsGui(qt.QTabWidget):
         if nc["mp3Convert"]:
             self._ffmpegInstaller.installFFMPEG()
 
-        if migaku_dictionary.get_visible_dictionary():
-            miutils.miInfo(
-                "Please be aware that the dictionary window will not reflect any setting changes until it is closed and reopened.",
-                level="not",
-            )
-
     def _updateAudioDirectory(self) -> None:
         directory = str(
             qt.QFileDialog.getExistingDirectory(
@@ -620,10 +646,7 @@ class SettingsGui(qt.QTabWidget):
 
         groupTemplates = qt.QTableWidget()
         groupTemplates.setColumnCount(3)
-        tableHeader = groupTemplates.horizontalHeader()
-
-        if not tableHeader:
-            raise RuntimeError("Group templates has no horizontal header.")
+        tableHeader = _get_template_header(groupTemplates)
 
         tableHeader.setSectionResizeMode(0, qt.QHeaderView.ResizeMode.Stretch)
         tableHeader.setSectionResizeMode(1, qt.QHeaderView.ResizeMode.Fixed)
@@ -734,7 +757,15 @@ class SettingsGui(qt.QTabWidget):
             templateEditor.exec()
 
     def _getDictionaryNames(self) -> list[str]:
+        dictionaryList = self._collect_dictionary_names()
+
+        dictionaryList = sorted(dictionaryList, key=str.casefold)
+
+        return dictionaryList
+
+    def _collect_dictionary_names(self) -> list[str]:
         dictList = dictdb.get().getAllDictsWithLang()
+        # wanna-split: ignore[WS201]
         dictionaryList = []
 
         for dictionary in dictList:
@@ -742,8 +773,6 @@ class SettingsGui(qt.QTabWidget):
 
             if dictName not in dictionaryList:
                 dictionaryList.append(dictName)
-
-        dictionaryList = sorted(dictionaryList, key=str.casefold)
 
         return dictionaryList
 
@@ -762,6 +791,15 @@ class SettingsGui(qt.QTabWidget):
             return
 
         directory = os.path.dirname(__file__)
+        conf = self._get_default_configuration(directory)
+
+        self._mw.addonManager.writeConfig(__name__, conf)
+        self._userGuideTab.close()
+        self._userGuideTab.deleteLater()
+        self.close()
+        self._reboot()
+
+    def _get_default_configuration(self, directory: str) -> dict[str, object]:
         conf = self._mw.addonManager.addonConfigDefaults(directory)
 
         if not conf:
@@ -769,11 +807,7 @@ class SettingsGui(qt.QTabWidget):
                 f'Could not read a configuration file from "{directory}" directory.'
             )
 
-        self._mw.addonManager.writeConfig(__name__, conf)
-        self._userGuideTab.close()
-        self._userGuideTab.deleteLater()
-        self.close()
-        self._reboot()
+        return conf
 
     def _addGroup(self) -> None:
         dictEditor = addDictGroup.DictGroupEditor(
@@ -991,10 +1025,7 @@ class SettingsGui(qt.QTabWidget):
 
     def _getUserGuideTab(self) -> webview.AnkiWebView:
         guide = webview.AnkiWebView()
-        profile = _verify(guide.page()).profile()
-
-        if not profile:
-            raise RuntimeError("No Anki profile could be found.")
+        profile = _get_web_profile(guide)
 
         profile.setHttpUserAgent(
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/35.0.1916.47 Safari/537.36"

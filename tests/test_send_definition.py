@@ -218,6 +218,7 @@ class Readings(_Modules):
             self.assertIsNone(self.readings.generate_migaku_syntax("髪型"))
 
     def test_uses_the_readings_addon_converter(self) -> None:
+        # wanna-split: ignore[WS201]
         package = "fake_readings_addon"
         modules = {
             package: types.ModuleType(package),

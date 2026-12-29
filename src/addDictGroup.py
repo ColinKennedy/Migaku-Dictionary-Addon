@@ -18,6 +18,15 @@ if typing.TYPE_CHECKING:
 from . import typer
 
 
+def _get_horizontal_header(dictionaries: qt.QTableWidget) -> qt.QHeaderView:
+    tableHeader = dictionaries.horizontalHeader()
+
+    if not tableHeader:
+        raise RuntimeError(f'Expected "{dictionaries}" to have a header.')
+
+    return tableHeader
+
+
 class DictGroupEditor(qt.QDialog):
     def __init__(
         self,
@@ -98,32 +107,45 @@ class DictGroupEditor(qt.QDialog):
 
         for d in dicts:
             for i in range(self._dictionaries.rowCount()):
-                item = self._dictionaries.item(i, 0)
-
-                if not item:
-                    raise RuntimeError(f'Index "{i}" has no dictionary column==0 item.')
+                item = self._get_order_item(i)
 
                 if d != item.text():
                     continue
 
-                item = self._dictionaries.item(i, 1)
+                item = self._get_name_item(i)
 
-                if not item:
-                    raise RuntimeError(f'Index "{i}" has no dictionary column==1 item.')
-
-                widget = typing.cast(
-                    typing.Optional[qt.QCheckBox],
-                    self._dictionaries.cellWidget(i, 2),
-                )
-
-                if not widget:
-                    raise RuntimeError(
-                        f'Index "{i}" has no dictionary column==2 widget.'
-                    )
+                widget = self._get_dictionary_checkbox(i)
 
                 item.setText(str(count))
                 widget.setChecked(True)
                 count += 1
+
+    def _get_dictionary_checkbox(self, i: int) -> qt.QCheckBox:
+        widget = typing.cast(
+            typing.Optional[qt.QCheckBox],
+            self._dictionaries.cellWidget(i, 2),
+        )
+
+        if not widget:
+            raise RuntimeError(f'Index "{i}" has no dictionary column==2 widget.')
+
+        return widget
+
+    def _get_name_item(self, i: int) -> qt.QTableWidgetItem:
+        item = self._dictionaries.item(i, 1)
+
+        if not item:
+            raise RuntimeError(f'Index "{i}" has no dictionary column==1 item.')
+
+        return item
+
+    def _get_order_item(self, i: int) -> qt.QTableWidgetItem:
+        item = self._dictionaries.item(i, 0)
+
+        if not item:
+            raise RuntimeError(f'Index "{i}" has no dictionary column==0 item.')
+
+        return item
 
     def _getConfig(self) -> typer.Configuration:
         # TODO: @ColinKennedy - fix cyclic dependency later
@@ -147,16 +169,21 @@ class DictGroupEditor(qt.QDialog):
         output: list[qt.QCheckBox] = []
 
         for i in range(self._dictionaries.rowCount()):
-            widget = typing.cast(
-                typing.Optional[qt.QCheckBox], self._dictionaries.cellWidget(i, 2)
-            )
-
-            if not widget:
-                raise RuntimeError(f'Index "{i}" has no checkbox from column==2.')
+            widget = self._get_row_checkbox(i)
 
             output.append(widget)
 
         return output
+
+    def _get_row_checkbox(self, i: int) -> qt.QCheckBox:
+        widget = typing.cast(
+            typing.Optional[qt.QCheckBox], self._dictionaries.cellWidget(i, 2)
+        )
+
+        if not widget:
+            raise RuntimeError(f'Index "{i}" has no checkbox from column==2.')
+
+        return widget
 
     def _selectAllDicts(self) -> None:
         for i, widget in enumerate(self._get_dict_checkboxes()):
@@ -181,14 +208,7 @@ class DictGroupEditor(qt.QDialog):
             self._fontFileName.setEnabled(False)
 
     def _grabFontFromFile(self) -> None:
-        options = qt.QFileDialog.Option.DontUseNativeDialog
-        fileName, _ = qt.QFileDialog.getOpenFileName(
-            self,
-            "Select a Custom Font",
-            "",
-            "Font Files (*.ttf *.woff *.woff2 *.eot)",
-            options=options,
-        )
+        fileName = self._ask_font_file()
 
         if fileName:
             if (
@@ -203,6 +223,18 @@ class DictGroupEditor(qt.QDialog):
 
             self._fontFileName.setText(ntpath.basename(fileName))
             self._fontToMove = fileName
+
+    def _ask_font_file(self) -> str:
+        options = qt.QFileDialog.Option.DontUseNativeDialog
+        fileName, _ = qt.QFileDialog.getOpenFileName(
+            self,
+            "Select a Custom Font",
+            "",
+            "Font Files (*.ttf *.woff *.woff2 *.eot)",
+            options=options,
+        )
+
+        return fileName
 
     def _saveDictGroup(self) -> None:
         # TODO: @ColinKennedy - fix cyclic dependency later
@@ -281,42 +313,33 @@ class DictGroupEditor(qt.QDialog):
         return [item[2] for item in self._getSelectedDictionaries()]
 
     def _getSelectedDictionaries(self) -> list[typer.Dictionary]:
+        dicts = self._collect_ordered_dictionaries()
+
+        return sorted(dicts, key=operator.itemgetter(1))
+
+    def _collect_ordered_dictionaries(self) -> list[typer.Dictionary]:
         dicts: list[typer.Dictionary] = []
 
         for i in range(self._dictionaries.rowCount()):
-            item = self._dictionaries.item(i, 1)
-
-            if not item:
-                raise RuntimeError(f'Index "{i}" column==1 has no table item.')
+            item = self._get_order_item(i)
 
             order = item.text()
 
             if not order:
                 continue
 
-            item = self._dictionaries.item(i, 0)
-
-            if not item:
-                raise RuntimeError(f'Index "{i}" column==0 has no table item.')
+            item = self._get_name_item(i)
 
             dicts.append(typer.Dictionary(i, int(order), item.text()))
 
-        return sorted(dicts, key=operator.itemgetter(1))
+        return dicts
 
     def _setDictionaryOrder(self, row: int) -> None:
         self._dictionaries.selectRow(row)
-        widget = typing.cast(
-            typing.Optional[qt.QCheckBox], self._dictionaries.cellWidget(row, 2)
-        )
-
-        if not widget:
-            raise RuntimeError(f'Row "{row}" has no dictionary widget.')
+        widget = self._get_order_checkbox(row)
 
         if not widget.isChecked():
-            item = self._dictionaries.item(row, 1)
-
-            if not item:
-                raise RuntimeError(f'Row "{row}" column==1 has no cell item.')
+            item = self._get_order_cell(row)
 
             item.setText("")
             self._reorderDictionaries()
@@ -325,25 +348,53 @@ class DictGroupEditor(qt.QDialog):
 
         self._reorderDictionaries(row)
 
+    def _get_order_cell(self, row: int) -> qt.QTableWidgetItem:
+        item = self._dictionaries.item(row, 1)
+
+        if not item:
+            raise RuntimeError(f'Row "{row}" column==1 has no cell item.')
+
+        return item
+
+    def _get_order_checkbox(self, row: int) -> qt.QCheckBox:
+        widget = typing.cast(
+            typing.Optional[qt.QCheckBox], self._dictionaries.cellWidget(row, 2)
+        )
+
+        if not widget:
+            raise RuntimeError(f'Row "{row}" has no dictionary widget.')
+
+        return widget
+
     def _reorderDictionaries(self, last: typing.Optional[int] = None) -> None:
         dicts = self._getSelectedDictionaries()
 
         for idx, d in enumerate(dicts):
             index = d[0]
-            item = self._dictionaries.item(index, 1)
-
-            if not item:
-                raise RuntimeError(f'Last index "{index}" column==1 has no item.')
+            item = self._get_current_order_item(index)
 
             item.setText(str(idx + 1))
 
         if last is not None:
-            item = self._dictionaries.item(last, 1)
-
-            if not item:
-                raise RuntimeError(f'Last index "{last}" column==1 has no item.')
+            item = self._get_last_order_item(last)
 
             item.setText(str(len(dicts) + 1))
+
+    def _get_last_order_item(self, last: int) -> qt.QTableWidgetItem:
+        item = self._dictionaries.item(last, 1)
+
+        if not item:
+            raise RuntimeError(f'Last index "{last}" column==1 has no item.')
+
+        return item
+
+    def _get_current_order_item(self, index: int) -> qt.QTableWidgetItem:
+        item = self._dictionaries.item(index, 1)
+
+        if not item:
+            raise RuntimeError(f'Last index "{index}" column==1 has no item.')
+
+        return item
 
     def _moveFontToFolder(self, filename: str) -> bool:
         try:
@@ -414,10 +465,7 @@ class DictGroupEditor(qt.QDialog):
 
         dictionaries = qt.QTableWidget()
         dictionaries.setColumnCount(3)
-        tableHeader = dictionaries.horizontalHeader()
-
-        if not tableHeader:
-            raise RuntimeError(f'Expected "{dictionaries}" to have a header.')
+        tableHeader = _get_horizontal_header(dictionaries)
 
         tableHeader.setSectionResizeMode(0, qt.QHeaderView.ResizeMode.Stretch)
         tableHeader.setSectionResizeMode(1, qt.QHeaderView.ResizeMode.Fixed)
@@ -441,32 +489,10 @@ class DictGroupEditor(qt.QDialog):
         return dictionaries
 
     def _setupLayout(self) -> None:
-        nameLayout = qt.QHBoxLayout()
-        nameLayout.addWidget(qt.QLabel("Name: "))
-        nameLayout.addWidget(self._groupName)
-
-        self._main_layout.addLayout(nameLayout)
-
-        fontLayoutH1 = qt.QHBoxLayout()
-        fontL1 = qt.QLabel("Font: ")
-        fontL1.setFixedWidth(100)
-        fontLayoutH1.addWidget(fontL1)
-        self._fontDropDown.setFixedWidth(175)
-        fontLayoutH1.addWidget(self._fontFromDropdown)
-        fontLayoutH1.addWidget(self._fontDropDown)
-        fontLayoutH1.addStretch()
+        fontLayoutH1 = self._add_name_and_dropdown_rows()
         self._main_layout.addLayout(fontLayoutH1)
 
-        fontLayoutH2 = qt.QHBoxLayout()
-        fontL2 = qt.QLabel("Font From File:")
-        fontL2.setFixedWidth(100)
-        fontLayoutH2.addWidget(fontL2)
-        fontLayoutH2.addWidget(self._fontFromFile)
-        self._fontFileName.setFixedWidth(100)
-        self._browseFontFile.setFixedWidth(72)
-        fontLayoutH2.addWidget(self._fontFileName)
-        fontLayoutH2.addWidget(self._browseFontFile)
-        fontLayoutH2.addStretch()
+        fontLayoutH2 = self._make_font_file_row()
         self._main_layout.addLayout(fontLayoutH2)
 
         self._main_layout.addWidget(qt.QLabel("Dictionaries"))
@@ -485,6 +511,40 @@ class DictGroupEditor(qt.QDialog):
 
         self._main_layout.addLayout(cancelSaveButtons)
         self.setLayout(self._main_layout)
+
+    def _make_font_file_row(self) -> qt.QHBoxLayout:
+        # wanna-split: ignore[WS201]
+        fontLayoutH2 = qt.QHBoxLayout()
+        fontL2 = qt.QLabel("Font From File:")
+        fontL2.setFixedWidth(100)
+        fontLayoutH2.addWidget(fontL2)
+        fontLayoutH2.addWidget(self._fontFromFile)
+        self._fontFileName.setFixedWidth(100)
+        self._browseFontFile.setFixedWidth(72)
+        fontLayoutH2.addWidget(self._fontFileName)
+        fontLayoutH2.addWidget(self._browseFontFile)
+        fontLayoutH2.addStretch()
+
+        return fontLayoutH2
+
+    def _add_name_and_dropdown_rows(self) -> qt.QHBoxLayout:
+        nameLayout = qt.QHBoxLayout()
+        nameLayout.addWidget(qt.QLabel("Name: "))
+        nameLayout.addWidget(self._groupName)
+
+        self._main_layout.addLayout(nameLayout)
+
+        # wanna-split: ignore[WS201]
+        fontLayoutH1 = qt.QHBoxLayout()
+        fontL1 = qt.QLabel("Font: ")
+        fontL1.setFixedWidth(100)
+        fontLayoutH1.addWidget(fontL1)
+        self._fontDropDown.setFixedWidth(175)
+        fontLayoutH1.addWidget(self._fontFromDropdown)
+        fontLayoutH1.addWidget(self._fontDropDown)
+        fontLayoutH1.addStretch()
+
+        return fontLayoutH1
 
     def clearGroupEditor(self, new: bool = False) -> None:
         self._groupName.clear()

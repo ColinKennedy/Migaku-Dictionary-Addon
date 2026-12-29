@@ -99,6 +99,41 @@ class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unuse
         )
 
 
+def _get_image_file_name(imageFile: tornado.httputil.HTTPFile) -> str:
+    imageFileName = typing.cast(str, imageFile["filename"])
+
+    if not imageFileName:
+        raise RuntimeError(f'Image File "{imageFile}" has no name.')
+
+    return imageFileName
+
+
+def _get_audio_directory(config: typer.Configuration) -> str:
+    mp3dir = config.get("condensedAudioDirectory")
+
+    if not mp3dir:
+        raise RuntimeError(f'Configuration "{config}" has no audio directory.')
+
+    return mp3dir
+
+
+def _remove_paths(filelist: list[str], tmpdir: str) -> None:
+    for f in filelist:
+        path = os.path.join(tmpdir, f)
+
+        try:
+            os.remove(path)
+        except BaseException:
+            # wanna-split: ignore[WS208]
+            innerDirFiles = [df for df in os.listdir(path)]
+
+            for df in innerDirFiles:
+                innerPath = os.path.join(path, df)
+                os.remove(innerPath)
+
+            os.rmdir(path)
+
+
 class _ImportHandler(_MigakuHTTPHandler):
     def get(self) -> None:
         self.finish("ImportHandler")
@@ -110,19 +145,7 @@ class _ImportHandler(_MigakuHTTPHandler):
         tmpdir = self.tempDirectory
         filelist = [f for f in os.listdir(tmpdir)]
 
-        for f in filelist:
-            path = os.path.join(tmpdir, f)
-
-            try:
-                os.remove(path)
-            except BaseException:
-                innerDirFiles = [df for df in os.listdir(path)]
-
-                for df in innerDirFiles:
-                    innerPath = os.path.join(path, df)
-                    os.remove(innerPath)
-
-                os.rmdir(path)
+        _remove_paths(filelist, tmpdir)
 
     def condenseAudioUsingFFMPEG(
         self,
@@ -134,10 +157,7 @@ class _ImportHandler(_MigakuHTTPHandler):
 
         if os.path.exists(wavDir):
             config = self.getConfig()
-            mp3dir = config.get("condensedAudioDirectory")
-
-            if not mp3dir:
-                raise RuntimeError(f'Configuration "{config}" has no audio directory.')
+            mp3dir = _get_audio_directory(config)
 
             wavs = [f for f in os.listdir(wavDir)]
             wavs.sort()
@@ -207,10 +227,7 @@ class _ImportHandler(_MigakuHTTPHandler):
             bulkExportWasCancelled = self.parseBoolean(
                 self.get_body_argument("bulkExportWasCancelled", default=None)
             )
-            timestamp = self.get_body_argument("timestamp", default=0)
-
-            if not timestamp:
-                raise RuntimeError("No timestamp was found in the body.")
+            timestamp = self._get_timestamp_argument()
 
             if bulkExportWasCancelled:
                 if (
@@ -226,10 +243,7 @@ class _ImportHandler(_MigakuHTTPHandler):
             requestType = self.get_body_argument("type", default=None)
 
             if requestType == "finishedRecordingCondensedAudio":
-                filename = self.get_body_argument("filename", default="audio")
-
-                if not filename:
-                    raise RuntimeError("No audio filename could be found.")
+                filename = self._get_filename_argument()
 
                 self.condenseAudioUsingFFMPEG(filename, timestamp, config)
                 self._removeCondensedAudioInProgressMessage()
@@ -267,29 +281,7 @@ class _ImportHandler(_MigakuHTTPHandler):
                 _LOGGER.debug('TOTAL "%s" records.', total)
 
                 if condensedAudio:
-                    mp3dir = config.get("condensedAudioDirectory", False)
-
-                    if not mp3dir:
-                        self.alert(
-                            'You must specify a Condensed Audio Save Location.\n\nYou can do this by:\n1. Navigating to Migaku->Dictionary Settings in Anki\'s menu bar.\n2. Clicking "Choose Directory" for the "Condensed Audio Save Location"  in the bottom right of the settings window.'
-                        )
-                        global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = True
-                        self._removeCondensedAudioInProgressMessage()
-                        self.finish("Save location not set.")
-                    elif self.ffmpegExists():
-                        self.handleAudioFileInRequestAndReturnFilename(
-                            self.copyFileToCondensedAudioDir
-                        )
-                        _LOGGER.info("File saved in temp dir")
-                        self._addCondensedAudioInProgressMessage()
-                        self.finish("Exporting Condensed Audio")
-                    else:
-                        self.alert(
-                            'The FFMPEG media encoder must be installed in order to export condensedAudio.\n\nIn order to install FFMPEG please enable MP3 Conversion in the Dictionary Settings window and click "Apply".\nFFMPEG will then be downloaded and installed automatically.'
-                        )
-                        global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = True
-                        self._removeCondensedAudioInProgressMessage()
-                        self.finish("FFMPEG not installed.")
+                    self._condense_audio_if_possible(config)
 
                     return
                 else:
@@ -312,10 +304,7 @@ class _ImportHandler(_MigakuHTTPHandler):
 
                     if "image" in self.request.files:
                         imageFile = self.request.files["image"][0]
-                        imageFileName = imageFile["filename"]
-
-                        if not imageFileName:
-                            raise RuntimeError(f'Image File "{imageFile}" has no name.')
+                        imageFileName = _get_image_file_name(imageFile)
 
                         self.copyFileToTempDir(imageFile, imageFileName)
 
@@ -334,6 +323,47 @@ class _ImportHandler(_MigakuHTTPHandler):
                     return
 
         self.finish("Invalid Request")
+
+    def _condense_audio_if_possible(self, config: typer.Configuration) -> None:
+        mp3dir = config.get("condensedAudioDirectory", False)
+
+        if not mp3dir:
+            self.alert(
+                'You must specify a Condensed Audio Save Location.\n\nYou can do this by:\n1. Navigating to Migaku->Dictionary Settings in Anki\'s menu bar.\n2. Clicking "Choose Directory" for the "Condensed Audio Save Location"  in the bottom right of the settings window.'
+            )
+            global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = True
+            self._removeCondensedAudioInProgressMessage()
+            self.finish("Save location not set.")
+        elif self.ffmpegExists():
+            self.handleAudioFileInRequestAndReturnFilename(
+                self.copyFileToCondensedAudioDir
+            )
+            _LOGGER.info("File saved in temp dir")
+            self._addCondensedAudioInProgressMessage()
+            self.finish("Exporting Condensed Audio")
+        else:
+            self.alert(
+                'The FFMPEG media encoder must be installed in order to export condensedAudio.\n\nIn order to install FFMPEG please enable MP3 Conversion in the Dictionary Settings window and click "Apply".\nFFMPEG will then be downloaded and installed automatically.'
+            )
+            global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = True
+            self._removeCondensedAudioInProgressMessage()
+            self.finish("FFMPEG not installed.")
+
+    def _get_filename_argument(self) -> str:
+        filename = self.get_body_argument("filename", default="audio")
+
+        if not filename:
+            raise RuntimeError("No audio filename could be found.")
+
+        return filename
+
+    def _get_timestamp_argument(self) -> str:
+        timestamp = self.get_body_argument("timestamp", default=0)
+
+        if not timestamp:
+            raise RuntimeError("No timestamp was found in the body.")
+
+        return timestamp
 
     def handleAudioFileInRequestAndReturnFilename(
         self,
@@ -363,6 +393,17 @@ class _ImportHandler(_MigakuHTTPHandler):
     def copyFileToCondensedAudioDir(
         self, handler: httputil.HTTPFile, filename: str
     ) -> None:
+        directoryPath = self._get_bulk_export_directory()
+
+        if not os.path.isdir(directoryPath):
+            os.mkdir(directoryPath)
+
+        filePath = os.path.join(directoryPath, filename)
+
+        with open(filePath, "wb") as handler_:
+            handler_.write(handler["body"].encode())
+
+    def _get_bulk_export_directory(self) -> str:
         timestamp_value = self.application.settings.get("previousBulkTimeStamp")
 
         if not timestamp_value:
@@ -372,13 +413,7 @@ class _ImportHandler(_MigakuHTTPHandler):
 
         directoryPath = os.path.join(self.tempDirectory, timestamp)
 
-        if not os.path.isdir(directoryPath):
-            os.mkdir(directoryPath)
-
-        filePath = os.path.join(directoryPath, filename)
-
-        with open(filePath, "wb") as handler_:
-            handler_.write(handler["body"].encode())
+        return directoryPath
 
 
 class _LearningStatusHandler(_MigakuHTTPHandler):
@@ -419,12 +454,17 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
         templateSide: str,
         fieldOrdinatesDict: dict[str, str],
     ) -> typing.Optional[list[str]]:
-        pattern = r"{{([^#^\/][^}]*?)}}"
-        matches = re.findall(pattern, templateSide)
-        fields = self.getCleanedFieldArray(matches)
+        fields = self._find_template_fields(templateSide)
         fieldsOrdinates = self.getFieldOrdinates(fields, fieldOrdinatesDict)
 
         return fieldsOrdinates
+
+    def _find_template_fields(self, templateSide: str) -> list[str]:
+        pattern = r"{{([^#^\/][^}]*?)}}"
+        matches = re.findall(pattern, templateSide)
+        fields = self.getCleanedFieldArray(matches)
+
+        return fields
 
     def getFieldOrdinates(
         self,

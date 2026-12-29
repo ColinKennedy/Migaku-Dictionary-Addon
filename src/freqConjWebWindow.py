@@ -32,6 +32,7 @@ class FreqConjWebWindow(qt.QDialog):
         self.setWindowTitle("Migaku Dictionary - Web Installer")
         self.setWindowIcon(qt.QIcon(os.path.join(_addon_path, "icons", "migaku.png")))
 
+        # wanna-split: ignore[WS209]
         lyt = qt.QVBoxLayout()
         self.setLayout(lyt)
 
@@ -44,6 +45,17 @@ class FreqConjWebWindow(qt.QDialog):
         self._lst = qt.QListWidget()
         lyt.addWidget(self._lst)
 
+        self._fill_language_list(index_data)
+
+        btn = qt.QPushButton("Download")
+        btn.clicked.connect(self._download)
+        lyt.addWidget(btn)
+
+        self.setMinimumSize(*self.MIN_SIZE)
+
+    def _fill_language_list(
+        self, index_data: typer.DictionaryLanguageIndex2Pack
+    ) -> None:
         for lang in index_data.get("languages") or []:
             url = lang.get(
                 typing.cast(
@@ -72,12 +84,6 @@ class FreqConjWebWindow(qt.QDialog):
             itm = qt.QListWidgetItem(lang_str)
             itm.setData(qt.Qt.ItemDataRole.UserRole, url)
             self._lst.addItem(itm)
-
-        btn = qt.QPushButton("Download")
-        btn.clicked.connect(self._download)
-        lyt.addWidget(btn)
-
-        self.setMinimumSize(*self.MIN_SIZE)
 
     def _download(self) -> None:
         idx = self._lst.currentIndex()
@@ -113,6 +119,11 @@ class FreqConjWebWindow(qt.QDialog):
         with open(dst_path, "wb") as f:
             f.write(data)
 
+        self._show_import_success()
+
+        self.accept()
+
+    def _show_import_success(self) -> None:
         if self._mode == self.Mode.Freq:
             msg = (
                 'Imported frequency data for "%s".\n\nNote that the frequency data is only applied to newly imported dictionaries for this language.'
@@ -122,8 +133,6 @@ class FreqConjWebWindow(qt.QDialog):
             msg = 'Imported conjugation data for "%s".' % self._dst_lang
 
         qt.QMessageBox.information(self, self.windowTitle(), msg)
-
-        self.accept()
 
     @classmethod
     def execute_modal(

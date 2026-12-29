@@ -13,12 +13,16 @@ def get() -> list[str]:
     return _CURRENTLY_PRESSED
 
 
-def capture_key(keyList: list[str]) -> None:
+def _remember_pressed_key(keyList: list[str]) -> None:
     key = keyList[0]
     char = str(key)
 
     if char not in _CURRENTLY_PRESSED:
         _CURRENTLY_PRESSED.append(char)
+
+
+def capture_key(keyList: list[str]) -> None:
+    _remember_pressed_key(keyList)
 
     thread = threader.get()
 

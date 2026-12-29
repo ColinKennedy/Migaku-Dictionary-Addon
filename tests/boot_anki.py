@@ -50,6 +50,8 @@ def _finish() -> None:
 
 def _collect() -> None:
     import aqt
+
+    # wanna-split: ignore[WS203]
     from aqt import editor as editor_
 
     report["anki_version"] = __import__("anki.buildinfo", fromlist=["version"]).version
@@ -90,6 +92,7 @@ def _collect() -> None:
         report["add_cards_error"] = repr(error)
 
     if hasattr(editor_, "NewEditor"):
+        # wanna-split: ignore[WS208]
         try:
             from unittest import mock
 
