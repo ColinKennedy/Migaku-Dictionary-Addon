@@ -928,9 +928,7 @@ def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
 
     with open(filePath, "r", encoding="utf-8-sig") as handler:
         data = typing.cast(
-            typing.Union[
-                dict[str, object], list[list[typing.Union[int, str]]]
-            ],
+            typing.Union[dict[str, object], list[list[typing.Union[int, str]]]],
             json.load(handler),
         )
 

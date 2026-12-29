@@ -100,7 +100,9 @@ def _verify(item: typing.Optional[_T]) -> _T:
 
 
 def _get_original(
-    originals: dict[type[object], typing.Callable[[editor_compat.AnyEditor, str], object]],
+    originals: dict[
+        type[object], typing.Callable[[editor_compat.AnyEditor, str], object]
+    ],
     instance: object,
 ) -> typing.Callable[[editor_compat.AnyEditor, str], object]:
     for class_, function in originals.items():
@@ -687,7 +689,9 @@ def _window_loaded() -> None:
         ogReroute(self, cmd)
 
     # NOTE: Anki can have more than one editor class (e.g. ``Editor`` and ``NewEditor``).
-    ogReroutes: dict[type[object], typing.Callable[[editor_compat.AnyEditor, str], object]] = {}
+    ogReroutes: dict[
+        type[object], typing.Callable[[editor_compat.AnyEditor, str], object]
+    ] = {}
 
     for editor_class in editor_compat.editor_classes():
         ogReroutes[editor_class] = typing.cast(

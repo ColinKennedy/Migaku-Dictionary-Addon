@@ -54,8 +54,8 @@ if typing.TYPE_CHECKING:
 _CURRENT_DIRECTORY = os.path.dirname(os.path.realpath(__file__))
 _LOGGER = logging.getLogger(__name__)
 _CGEventRef = (
-    object
-)  # TODO: @ColinKennedy - not sure how to refer to this in ``Quartz``.
+    object  # TODO: @ColinKennedy - not sure how to refer to this in ``Quartz``.
+)
 _StringSequence = typing.TypeVar("_StringSequence", bound=list[str])
 _T = typing.TypeVar("_T")
 
