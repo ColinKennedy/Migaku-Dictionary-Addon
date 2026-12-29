@@ -36,7 +36,13 @@ if utils.is_mac:
 elif utils.is_lin:
     sys.path.insert(0, os.path.join(_VENDORS_DIRECTORY, "linux"))
 
-from . import checkForThirtyTwo, ffmpegInstaller, main, miflix, migakuMessage
+from . import (  # noqa: E402
+    checkForThirtyTwo,
+    ffmpegInstaller,
+    main,
+    miflix,
+    migakuMessage,
+)
 
 checkForThirtyTwo.initialize()
 ffmpegInstaller.initialize()

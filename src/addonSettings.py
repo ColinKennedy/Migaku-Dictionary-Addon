@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
 
-import json
 import os
 import re
-import sys
 import typing
 
 from anki import utils

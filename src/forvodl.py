@@ -1,12 +1,9 @@
 # -*- coding: utf-8 -*-
 #
-import argparse
 import base64
 import json
-import os
 import re
 import typing
-import urllib
 
 import requests
 from aqt import qt
@@ -124,7 +121,7 @@ class Forvo(qt.QRunnable):
     def _forvo_search(self, query_gen: str) -> list[tuple[str, str, str, str]]:
         try:
             html = self._session.get(query_gen).text
-        except:
+        except BaseException:
             self.signals.noResults.emit(
                 "The Forvo Dictionary could not be loaded, please confirm that your are connected to the internet and try again. "
             )

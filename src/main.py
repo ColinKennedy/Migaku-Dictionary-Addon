@@ -1,19 +1,13 @@
 # -*- coding: utf-8 -*-
 
-import codecs
 import functools
-import json
 import logging
 import os
 import re
-import subprocess
-import sys
 import time
 import typing
-import urllib.parse
 
 import aqt.utils
-import requests
 from anki import hooks
 from anki import notes as notes_
 from anki import utils
@@ -34,7 +28,6 @@ from . import (
     field_merge,
     global_state,
     google_imager,
-    googleimages,
     keypress_tracker,
     midict,
     migaku_configuration,
@@ -122,7 +115,6 @@ def _window_loaded() -> None:
     _IS_EXPORTING_DEFINITIONS = False
     migaku_settings.clear()
     dictdb.initialize(dictdb.DictDB())
-    progressBar = False
     addon_path = os.path.dirname(__file__)
     tmpdir = os.path.join(addon_path, "temp")
     global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = False
@@ -136,7 +128,7 @@ def _window_loaded() -> None:
             path = os.path.join(tmpdir, f)
             try:
                 os.remove(path)
-            except:
+            except BaseException:
                 innerDirFiles = [df for df in os.listdir(path)]
                 for df in innerDirFiles:
                     innerPath = os.path.join(path, df)
@@ -654,7 +646,7 @@ def _window_loaded() -> None:
             target = migaku_search.getTarget(widget)
 
             if not target:
-                raise RuntimeError(f"Widget has no target.")
+                raise RuntimeError("Widget has no target.")
 
             dictionary.dict.setCurrentEditor(self, target)
 

@@ -1,10 +1,8 @@
 import io
-import json
 import logging
 import os
 import typing
 
-import aqt
 from anki import httpclient
 from aqt import qt
 from PyQt6 import QtGui
@@ -521,8 +519,8 @@ class _InstallThread(qt.QThread):
             progress_percent = round(progress * 100)
             self.progress_update.emit(progress_percent)
 
-        for l in self._install_index:
-            num_dicts += len(l.get("dictionaries", []))
+        for language in self._install_index:
+            num_dicts += len(language.get("dictionaries", []))
 
         self.log_update.emit("Installing %d dictionaries..." % num_dicts)
 
@@ -532,26 +530,26 @@ class _InstallThread(qt.QThread):
         conj_path = os.path.join(_addon_path, "user_files", "db", "conjugation")
         os.makedirs(conj_path, exist_ok=True)
 
-        for l in self._install_index:
+        for language in self._install_index:
             if self.cancel_requested:
                 return
 
             lname = self._force_lang
             if not lname:
-                lname = l.get("name_en")
+                lname = language.get("name_en")
             if not lname:
                 continue
 
             # Create Language
             try:
                 dictdb.get().addLanguages([lname])
-            except Exception as e:
+            except Exception:
                 # Lanugage already exists
                 pass
 
             # Install frequency data
             if self._install_freq:
-                furl = l.get("frequency_url")
+                furl = language.get("frequency_url")
                 if furl:
                     self.log_update.emit("Installing %s frequency data..." % lname)
                     furl = self._construct_url(furl)
@@ -568,7 +566,7 @@ class _InstallThread(qt.QThread):
 
             # Install conjugation data
             if self._install_conj:
-                curl = l.get("conjugation_url")
+                curl = language.get("conjugation_url")
                 if curl:
                     self.log_update.emit("Installing %s conjugation data..." % lname)
                     curl = self._construct_url(curl)
@@ -584,7 +582,7 @@ class _InstallThread(qt.QThread):
                         )
 
             # Install dictionaries
-            for d in l.get("dictionaries", []):
+            for d in language.get("dictionaries", []):
                 if self.cancel_requested:
                     return
 

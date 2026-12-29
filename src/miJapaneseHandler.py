@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 
-import typing
 
 from anki import notes
 from aqt import main

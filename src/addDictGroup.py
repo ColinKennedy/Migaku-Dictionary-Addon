@@ -1,14 +1,11 @@
 # -*- coding: utf-8 -*-
 
-import json
 import ntpath
 import operator
 import os
 import shutil
-import sys
 import typing
 
-import aqt
 from anki import utils
 from aqt import main, qt
 
@@ -18,7 +15,7 @@ if typing.TYPE_CHECKING:
     # TODO: @ColinKennedy - fix cyclic dependency "addonSettings.SettingsGui" later
     from . import addonSettings
 
-from . import dictdb, typer
+from . import typer
 
 
 class DictGroupEditor(qt.QDialog):
@@ -204,7 +201,6 @@ class DictGroupEditor(qt.QDialog):
 
     def _saveDictGroup(self) -> None:
         # TODO: @ColinKennedy - fix cyclic dependency later
-        from . import migaku_dictionary
 
         newConfig = self._getConfig()
         gn = self._groupName.text()
@@ -355,7 +351,7 @@ class DictGroupEditor(qt.QDialog):
             shutil.copyfile(filename, path)
 
             return True
-        except:
+        except BaseException:
             return False
 
     def _setOrder(self, x: int) -> typing.Callable[[], None]:

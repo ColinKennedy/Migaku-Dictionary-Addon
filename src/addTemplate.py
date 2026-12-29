@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import typing
 
-import aqt
 from aqt import main, qt
 
 from . import miutils

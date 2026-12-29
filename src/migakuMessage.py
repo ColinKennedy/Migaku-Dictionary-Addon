@@ -4,10 +4,9 @@ import os
 import re
 import typing
 
-import aqt
 import requests as req
 from anki.hooks import addHook
-from aqt import mw, qt, utils, webview
+from aqt import qt, utils, webview
 
 from . import miutils
 
@@ -50,7 +49,7 @@ def _getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
         resp = req.get(
             "https://www.youtube.com/channel/UCQFe3x4WAgm7joN5daMm5Ew/videos"
         )
-        pattern = '\{"videoId"\:"(.*?)"'
+        pattern = r'\{"videoId"\:"(.*?)"'
         matches = re.findall(pattern, resp.text)
         videoIds = list(dict.fromkeys(matches))
 
@@ -80,7 +79,7 @@ def _getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
                     + '" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
                 )
         return "".join(videoEmbeds), videoIds[0]
-    except:
+    except BaseException:
         return None, None
 
 

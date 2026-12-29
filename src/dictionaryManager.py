@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import collections
 import functools
 import io
 import json
 import logging
-import operator
 import os
 import re
 import shutil
@@ -13,10 +11,9 @@ import typing
 import zipfile
 from collections import abc
 
-import aqt
-from aqt import mw, qt
+from aqt import qt
 
-from . import dictdb, dictionaryWebInstallWizard, freqConjWebWindow, typer, yomitan_type
+from . import dictdb, dictionaryWebInstallWizard, freqConjWebWindow, yomitan_type
 
 _DEFINITION_TABLE_SEPARATOR = ", "
 _NOT_SET_FREQUENCY = 999999  # NOTE: This means "not frequent or frequency is not known"
@@ -402,7 +399,7 @@ class DictionaryManagerWidget(qt.QWidget):
 
         try:
             db.addLanguages([name])
-        except Exception as e:
+        except Exception:
             message = "Adding language failed."
             self._info(message)
             _LOGGER.exception(message)
@@ -688,16 +685,17 @@ def _recommend_table_name(lang: str, dictName: str) -> str:
     return "l" + str(dictdb.get().getLangId(lang)) + "name" + dictName
 
 
-def _natural_sort(l: typing.Iterable[str]) -> list[str]:
+def _natural_sort(items: typing.Iterable[str]) -> list[str]:
     def convert(text: str) -> typing.Union[int, str]:
         if text.isdigit():
             return int(text)
 
         return text
 
-    alphanum_key = lambda key: [convert(c) for c in re.split("([0-9]+)", key)]
+    def alphanum_key(key: str) -> list[typing.Union[int, str]]:
+        return [convert(c) for c in re.split("([0-9]+)", key)]
 
-    return sorted(l, key=alphanum_key)
+    return sorted(items, key=alphanum_key)
 
 
 # def loadDictMigaku(
@@ -934,7 +932,6 @@ def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
                 f'Unable to read "{item}" frequency item. Its data is not a dict.'
             )
 
-        frequency: typing.Union[_FrequencyEntryValue, _FrequencyReadingEntryValue]
         term = item[0]
 
         if "reading" in frequency_:

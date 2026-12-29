@@ -8,14 +8,12 @@ import os.path
 import re
 import sqlite3
 import typing
-from collections import abc
 
 from . import typer
 
 _addon_path = os.path.dirname(__file__)
-from aqt import mw
 
-from . import miutils
+from . import miutils  # noqa: E402
 
 _DictionaryHeader = tuple[str, ...]
 _INSTANCE: typing.Optional[DictDB] = None
@@ -86,7 +84,7 @@ class DictDB:
         try:
             duplicateHeader, termHeader = self._c.fetchone()
             return duplicateHeader, json.loads(termHeader)
-        except:
+        except BaseException:
             return None
 
     def _getDefEx(self, sT: str) -> bool:
@@ -100,7 +98,7 @@ class DictDB:
 
         try:
             allDs = self._c.fetchall()
-        except:
+        except BaseException:
             return {}
 
         for d in allDs:
@@ -217,7 +215,7 @@ class DictDB:
                 termTuple,
             )
             return self._c.fetchall()
-        except:
+        except BaseException:
             return []
 
     def _formatDictName(self, lid: typing.Any, name: str) -> str:
@@ -278,8 +276,8 @@ class DictDB:
         self._c.execute("VACUUM;")
 
     def addLanguages(self, list: typing.Iterable[str]) -> None:
-        for l in list:
-            self._c.execute("INSERT INTO langnames (langname) VALUES (?);", (l,))
+        for language in list:
+            self._c.execute("INSERT INTO langnames (langname) VALUES (?);", (language,))
 
         self.commitChanges()
 
@@ -302,13 +300,13 @@ class DictDB:
         # TODO: @ColinKennedy add a better try / except or remove it
         try:
             allLs = self._c.fetchall()
-        except:
+        except BaseException:
             return []
 
         langs: list[str] = []
 
-        for l in allLs:
-            langs.append(l[0])
+        for row in allLs:
+            langs.append(row[0])
 
         return langs
 
@@ -333,7 +331,7 @@ class DictDB:
 
         try:
             allDs = self._c.fetchall()
-        except:
+        except BaseException:
             return []
 
         for d in allDs:
@@ -349,7 +347,7 @@ class DictDB:
 
         try:
             allDs = self._c.fetchall()
-        except:
+        except BaseException:
             return []
 
         for d in allDs:
@@ -527,7 +525,7 @@ class DictDB:
         # TODO: Remove try/except
         try:
             (fields,) = self._c.fetchone()
-        except:
+        except BaseException:
             return None
 
         return typing.cast(list[str], json.loads(fields))
@@ -544,7 +542,7 @@ class DictDB:
             fields, addType = self._c.fetchone()
 
             return json.loads(fields), addType
-        except:
+        except BaseException:
             return None
 
     def getDupHeaders(self) -> typing.Optional[dict[str, int]]:
@@ -558,7 +556,7 @@ class DictDB:
                 for r in dictHeaders:
                     results[r[0]] = r[1]
                 return results
-        except:
+        except BaseException:
             return None
 
         return None
@@ -586,7 +584,7 @@ class DictDB:
                 )
 
             return results
-        except:
+        except BaseException:
             _LOGGER.exception("Unable to get term headers.")
 
             return None
@@ -598,7 +596,7 @@ class DictDB:
             (addType,) = self._c.fetchone()
 
             return typing.cast(typer.AddType, addType)
-        except:
+        except BaseException:
             return None
 
     def getDictTermHeader(self, dictname: str) -> str:

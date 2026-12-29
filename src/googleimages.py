@@ -314,7 +314,7 @@ class Google(qt.QRunnable):
                     if d1:
                         results.append(str(d1[3][0]))
             return results
-        except:
+        except BaseException:
             # TODO: @ColinKennedy - Adjust try/except
             return []
 
@@ -381,7 +381,7 @@ class Google(qt.QRunnable):
                     count += 1
                     hr = self._session.get(next(query_gen) + "&ijn=0&cr=" + region)
                     html = hr.text
-                    if not html and not "<!doctype html>" in html:
+                    if not html and "<!doctype html>" not in html:
                         if count > 5:
                             finished = True
                             break
@@ -390,7 +390,7 @@ class Google(qt.QRunnable):
                     else:
                         finished = True
                         break
-            except:
+            except BaseException:
                 self.signals.noResults.emit(
                     "The Google Image Dictionary could not establish a connection. Please ensure you are connected to the internet and try again. If you will be without internet for some time, consider using a template that does not include the Google Images Dictionary in order to prevent this message appearing everytime a search is performed. "
                 )

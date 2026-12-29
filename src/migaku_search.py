@@ -3,7 +3,7 @@ import typing
 
 import aqt
 from anki import utils
-from aqt import mw, qt
+from aqt import qt
 
 from . import midict, migaku_dictionary, migaku_widget_global, miutils
 

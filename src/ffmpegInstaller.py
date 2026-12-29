@@ -4,7 +4,6 @@ import stat
 import typing
 import zipfile
 
-import aqt
 import requests
 from anki import hooks, utils
 from aqt import gui_hooks, main, qt
@@ -110,7 +109,7 @@ class FFMPEGInstaller:
 
                 self._closeProgressBar(progressWidget)
             return True
-        except Exception as error:
+        except Exception:
             _LOGGER.exception("Unabled to download FFMPEG.")
             if progressWidget:
                 self._closeProgressBar(progressWidget)
@@ -122,7 +121,7 @@ class FFMPEGInstaller:
             try:
                 st = os.stat(self._ffmpegPath)
                 os.chmod(self._ffmpegPath, st.st_mode | stat.S_IEXEC)
-            except:
+            except BaseException:
                 return False
         return True
 
@@ -185,7 +184,7 @@ class FFMPEGInstaller:
                     self._toggleMP3Conversion(True)
                     self._toggleFailedInstallation(False)
                 _LOGGER.info("Successfully installed FFMPEG.")
-            except Exception as error:
+            except Exception:
                 currentStep += 1
                 progressBar.setValue(currentStep)
                 self._mw.app.processEvents()

@@ -2,7 +2,6 @@ import re
 import typing
 
 from anki import notes as notes_
-from aqt import mw
 
 from . import dictdb, google_imager, migaku_forvo, miutils, typer
 

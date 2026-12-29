@@ -1,5 +1,4 @@
 import os
-import typing
 
 from anki import utils
 

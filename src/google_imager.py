@@ -3,7 +3,6 @@ import typing
 from urllib import request
 
 import aqt
-from aqt import mw
 from PyQt6.QtCore import Qt
 
 from . import googleimages, miutils
@@ -48,7 +47,7 @@ def _download_image(
         )
         image.save(filename)
         return '<img src="' + filename + '">'
-    except:
+    except BaseException:
         return False
 
 

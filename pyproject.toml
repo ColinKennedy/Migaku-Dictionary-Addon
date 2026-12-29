@@ -9,3 +9,14 @@ exclude = '''
 skip = [
     "src/vendors",
 ]
+
+[tool.ruff]
+# Anki 24.04 runs the add-on on Python 3.9.
+target-version = "py39"
+extend-exclude = ["src/vendors"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+# black decides line lengths.
+ignore = ["E501"]
+
