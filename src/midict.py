@@ -54,7 +54,7 @@ if typing.TYPE_CHECKING:
 _CURRENT_DIRECTORY = os.path.dirname(os.path.realpath(__file__))
 _LOGGER = logging.getLogger(__name__)
 _CGEventRef = (
-    typing.Any
+    object
 )  # TODO: @ColinKennedy - not sure how to refer to this in ``Quartz``.
 _StringSequence = typing.TypeVar("_StringSequence", bound=list[str])
 _T = typing.TypeVar("_T")
@@ -2803,15 +2803,15 @@ QScrollBar:vertical {
         value: typer.SearchMode,
     ) -> None: ...
 
-    def writeConfig(self, attribute: str, value: typing.Any) -> None:
+    def writeConfig(self, attribute: str, value: object) -> None:
         if attribute == "exporterSizePos":
-            value = list(value)
+            value = list(typing.cast(typing.Iterable[object], value))
 
         newConfig = self.getConfig()
         newConfig[attribute] = value  # type: ignore[literal-required]
         self.mw.addonManager.writeConfig(
             __name__,
-            typing.cast(dict[typing.Any, typing.Any], newConfig),
+            typing.cast(dict[str, object], newConfig),
         )
         self._reloadConfig(newConfig)
 
@@ -2881,15 +2881,13 @@ class _SVGPushButton(qt.QPushButton):
         self._main_layout.addWidget(svg)
 
 
-def _validate_add_type(item: typing.Any) -> _AddTypeGroup:
+def _validate_add_type(item: object) -> _AddTypeGroup:
     # TODO: @ColinKennedy - Check this later
     return typing.cast(_AddTypeGroup, item)
 
 
-def _validate_strings(item: typing.Any) -> list[str]:
-    try:
-        iter(item)
-    except TypeError:
+def _validate_strings(item: object) -> list[str]:
+    if not isinstance(item, typing.Iterable):
         return []
 
     output: list[str] = []
@@ -2898,7 +2896,7 @@ def _validate_strings(item: typing.Any) -> list[str]:
         if not isinstance(value, str):
             raise RuntimeError(f'Value "{value}" is not a string.')
 
-        output.append(item)
+        output.append(typing.cast(str, item))
 
     return output
 

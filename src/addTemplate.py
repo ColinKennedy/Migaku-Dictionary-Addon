@@ -176,7 +176,7 @@ class TemplateEditor(qt.QDialog):
         curGroups[tn] = exportTemplate
         self._mw.addonManager.writeConfig(
             __name__,
-            typing.cast(dict[typing.Any, typing.Any], newConfig),
+            typing.cast(dict[str, object], newConfig),
         )
         self._settings.loadTemplateTable()
         self.hide()

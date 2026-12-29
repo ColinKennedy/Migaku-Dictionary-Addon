@@ -230,7 +230,7 @@ class DictDB:
         except BaseException:
             return []
 
-    def _formatDictName(self, lid: typing.Any, name: str) -> str:
+    def _formatDictName(self, lid: object, name: str) -> str:
         return "l" + str(lid) + "name" + name
 
     def _rreplace(self, s: str, old: str, new: str, occurrence: int) -> str:

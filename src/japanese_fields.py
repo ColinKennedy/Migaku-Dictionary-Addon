@@ -10,9 +10,15 @@ Japanese.
 
 """
 
+from __future__ import annotations
+
 import logging
 import re
 import typing
+
+if typing.TYPE_CHECKING:
+    from anki import models
+    from aqt import main
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,7 +36,7 @@ _WRAPPED = re.compile(
 _FIELD_REFERENCE = re.compile(r"\{\{([^{}]+?)\}\}")
 
 
-def _from_templates(note_type: typing.Mapping[str, typing.Any]) -> set[str]:
+def _from_templates(note_type: models.NotetypeDict) -> set[str]:
     names = {field["name"] for field in note_type.get("flds", [])}
     found: set[str] = set()
 
@@ -48,7 +54,7 @@ def _from_templates(note_type: typing.Mapping[str, typing.Any]) -> set[str]:
 
 
 def _from_migaku_registration(
-    main_window: typing.Any,
+    main_window: main.AnkiQt,
     note_type_name: str,
 ) -> typing.Optional[set[str]]:
     """Ask Migaku's Japanese add-on which fields the user registered, if installed."""
@@ -72,8 +78,8 @@ def _from_migaku_registration(
 
 
 def get_japanese_fields(
-    main_window: typing.Any,
-    note_type: typing.Mapping[str, typing.Any],
+    main_window: main.AnkiQt,
+    note_type: models.NotetypeDict,
 ) -> set[str]:
     """Get the names of every Japanese field in ``note_type``.
 

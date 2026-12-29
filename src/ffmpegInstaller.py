@@ -154,7 +154,7 @@ class FFMPEGInstaller:
 
     def _write_configuration(self, configuration: typer.Configuration) -> None:
         self._mw.addonManager.writeConfig(
-            __name__, typing.cast(dict[str, typing.Any], configuration)
+            __name__, typing.cast(dict[str, object], configuration)
         )
 
     def installFFMPEG(self) -> None:
