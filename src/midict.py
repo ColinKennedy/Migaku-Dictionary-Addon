@@ -145,6 +145,7 @@ class _MIDict(webview.AnkiWebView):
         for dictname in ths:
             headerString = ""
             sbHeaderString = ""
+
             for header in ths[dictname]:
                 if header == "term":
                     headerString += '◳f<span class="term mainword">◳t</span>◳b'
@@ -155,16 +156,20 @@ class _MIDict(webview.AnkiWebView):
                 elif header == "pronunciation":
                     headerString += '<span class="pronunciation">◳p</span>'
                     sbHeaderString += '<span class="listPronunciation">◳p</span>'
+
             formattedHeaders[dictname] = (headerString, sbHeaderString)
+
         return formattedHeaders
 
     def _loadConjugations(self) -> dict[str, list[typer.Conjugation]]:
         langs = self.db.getCurrentDbLangs()
         conjugations: dict[str, list[typer.Conjugation]] = {}
+
         for lang in langs:
             filePath = os.path.join(
                 self._homeDir, "user_files", "db", "conjugation", "%s.json" % lang
             )
+
             if not os.path.exists(filePath):
                 filePath = os.path.join(
                     self._homeDir,
@@ -173,10 +178,13 @@ class _MIDict(webview.AnkiWebView):
                     lang,
                     "conjugations.json",
                 )
+
                 if not os.path.exists(filePath):
                     continue
+
             with open(filePath, "r", encoding="utf-8") as conjugationsFile:
                 conjugations[lang] = json.loads(conjugationsFile.read())
+
         return conjugations
 
     def _cleanTerm(self, term: str) -> str:
@@ -193,6 +201,7 @@ class _MIDict(webview.AnkiWebView):
     ) -> str:
         if not group["font"]:
             return " "
+
         if group["customFont"]:
             return ' style="font-family:' + re.sub(r"\..*$", "", group["font"]) + ';" '
         else:
@@ -205,6 +214,7 @@ class _MIDict(webview.AnkiWebView):
     def _getTabMode(self) -> str:
         if self._dictInt.tabB.singleTab:
             return "true"
+
         return "false"
 
     def _getHTMLResult(
@@ -231,12 +241,14 @@ class _MIDict(webview.AnkiWebView):
             font,
         )
         html = html.replace("\n", "")
+
         return html, cleaned, singleTab
 
     def _addResultWrappers(self, results: _StringSequence) -> _StringSequence:
         for idx, result in enumerate(results):
             if "dictionaryTitleBlock" not in result:
                 results[idx] = '<div class="definitionBlock">' + result + "</div>"
+
         return results
 
     def _escapePunctuation(self, term: str) -> str:
@@ -249,6 +261,7 @@ class _MIDict(webview.AnkiWebView):
                 r'<span class="targetTerm">\1</span>',
                 text,
             )
+
         return text
 
     def _highlightExamples(self, text: str) -> str:
@@ -256,6 +269,7 @@ class _MIDict(webview.AnkiWebView):
             return re.sub(
                 "(「[^」]+」)", r'<span class="exampleSentence">\1</span>', text
             )
+
         return text
 
     def _getSideBar(
@@ -269,6 +283,7 @@ class _MIDict(webview.AnkiWebView):
         html = "<div" + font + 'class="definitionSideBar"><div class="innerSideBar">'
         dictCount = 0
         entryCount = 0
+
         for dictName, dictResults in results.items():
             if dictName == "Google Images" or dictName == "Forvo":
                 html += (
@@ -293,7 +308,9 @@ class _MIDict(webview.AnkiWebView):
                 )
                 entryCount += 1
                 dictCount += 1
+
                 continue
+
             html += (
                 '<div data-index="'
                 + str(dictCount)
@@ -302,6 +319,7 @@ class _MIDict(webview.AnkiWebView):
                 + '</div><ol class="foundEntriesList">'
             )
             dictCount += 1
+
             for idx, entry in enumerate(dictResults):
                 html += (
                     '<li data-index="'
@@ -320,7 +338,9 @@ class _MIDict(webview.AnkiWebView):
                     + "</li>"
                 )
                 entryCount += 1
+
             html += "</ol>"
+
         return (
             html
             + '<br></div><div class="resizeBar" onmousedown="hresize(event)"></div></div>'
@@ -339,13 +359,17 @@ class _MIDict(webview.AnkiWebView):
     ) -> str:
         altFB = frontBracket
         altBB = backBracket
+
         if pronunciation == term:
             pronunciation = ""
+
         if altterm == term:
             altterm = ""
+
         if altterm == "":
             altFB = ""
             altBB = ""
+
         if not self._termHeaders or (
             dictName == "Google Images" or dictName == "Forvo"
         ):
@@ -388,6 +412,7 @@ class _MIDict(webview.AnkiWebView):
             imgTooltip = ""
             clipTooltip = ""
             sendTooltip = ""
+
             if self.config["tooltips"]:
                 imgTooltip = ' title="Add this definition, or any selected text and this definition\'s header to the card exporter (opens the card exporter if it is not yet opened)." '
                 clipTooltip = ' title="Copy this definition, or any selected text to the clipboard." '
@@ -425,6 +450,7 @@ class _MIDict(webview.AnkiWebView):
                     + '<div class="dictNav"><div onclick="navigateDict(event, false)" class="prevDict">▲</div><div onclick="navigateDict(event, true)" class="nextDict">▼</div></div></div></div>'
                 )
                 dictCount += 1
+
                 for idx, entry in enumerate(dictResults):
                     html += (
                         '<div data-index="'
@@ -469,6 +495,7 @@ class _MIDict(webview.AnkiWebView):
                 + term
                 + '".</h3> </div></div>'
             )
+
         return html.replace("'", "\\'")
 
     def _attemptFetchForvo(self, term: str, idName: str) -> str:
@@ -477,14 +504,17 @@ class _MIDict(webview.AnkiWebView):
         forvo.signals.resultsFound.connect(self._loadForvoResults)
         forvo.signals.noResults.connect(self._showGoogleForvoMessage)
         self._threadpool.start(forvo)
+
         return "Loading..."
 
     def _loadForvoResults(self, results: tuple[str, str]) -> None:
         forvoData, idName = results
+
         if forvoData:
             html = "<div class=\\'forvo\\'  data-urls=\\'" + forvoData + "\\'></div>"
         else:
             html = '<div class="no-forvo">No Results Found.</div>'
+
         self.eval(
             "loadImageForvoHtml('%s', '%s');loadForvoDict(false, '%s');"
             % (html.replace('"', '\\"'), idName, idName)
@@ -535,6 +565,7 @@ class _MIDict(webview.AnkiWebView):
         )
         html += "Loading..."
         html += "</div>"
+
         return html
 
     def _getGoogleDictionaryResults(
@@ -579,6 +610,7 @@ class _MIDict(webview.AnkiWebView):
             + self._getGoogleImages(term, idName)
             + "</div></div>"
         )
+
         return html
 
     def _getGoogleImages(self, term: str, idName: str) -> str:
@@ -597,16 +629,20 @@ class _MIDict(webview.AnkiWebView):
 
     def _getDuplicateHeaderCB(self, dictName: str) -> str:
         tooltip = ""
+
         if self.config["tooltips"]:
             tooltip = ' title="Enable this option if this dictionary has the target word\'s header within the definition. Enabling this will prevent the addon from exporting duplicate header."'
+
         checked = " "
         className = "checkDict" + re.sub(r"\s", "", dictName)
         duplicates = self._dupHeaders or {}
 
         if dictName in duplicates:
             num = duplicates.get(dictName)
+
             if num == 1:
                 checked = " checked "
+
         return (
             '<div class="dupHeadCB" data-dictname="'
             + dictName
@@ -623,6 +659,7 @@ class _MIDict(webview.AnkiWebView):
     def _maybeSearchTerms(self) -> None:
         for t in self._terms:
             self._dictInt.initSearch(t)
+
         self._terms = []
 
     def _handleDictAction(self, dAct: str) -> None:
@@ -643,6 +680,7 @@ class _MIDict(webview.AnkiWebView):
             self._dupHeaders = self.db.getDupHeaders()
         elif dAct.startswith("fieldsSetting:"):
             fields = json.loads(dAct[14:])
+
             if fields["dictName"] == "Google Images":
                 self._dictInt.writeConfig("GoogleImageFields", fields["fields"])
             elif fields["dictName"] == "Forvo":
@@ -689,6 +727,7 @@ class _MIDict(webview.AnkiWebView):
         imgSeparator = ""
         imgs = []
         rawPaths = []
+
         for imgurl in urls:
             try:
                 url = re.sub(r"\?.*$", "", imgurl)
@@ -734,6 +773,7 @@ class _MIDict(webview.AnkiWebView):
         hLayout = qt.QHBoxLayout()
         hLayout.setContentsMargins(0, 0, 0, 0)
         vLayout.addLayout(hLayout)
+
         for idx, path in enumerate(paths):
             image = qt.QPixmap(path)
             image = image.scaled(
@@ -745,11 +785,14 @@ class _MIDict(webview.AnkiWebView):
             label.setPixmap(image)
             label.setFixedSize(40, 40)
             hLayout.addWidget(label)
+
             if idx > 0 and idx % 4 == 0:
                 hLayout = qt.QHBoxLayout()
                 hLayout.setContentsMargins(0, 0, 0, 0)
                 vLayout.addLayout(hLayout)
+
         thumbCase.setLayout(vLayout)
+
         return thumbCase
 
     def _addDefToExportWindow(self, dictName: str, word: str, text: str) -> None:
@@ -859,6 +902,7 @@ class _MIDict(webview.AnkiWebView):
 
             fields = model["flds"]
             changed = False
+
             for field in fields:
                 if field["name"] in tFields:
                     current = note[field["name"]]
@@ -868,20 +912,26 @@ class _MIDict(webview.AnkiWebView):
                     newField = field_merge.merge(
                         current, text, field_merge.AddType.parse(addType)
                     )
+
                     if newField != current:
                         changed = True
                         note[field["name"]] = newField
+
             if not changed:
                 return
+
             note.flush()
             self._dictInt.mw.col.save()
             self.reviewer.card.load()
+
             if self.reviewer.state == "answer":
                 self.reviewer._showAnswer()
             elif self.reviewer.state == "question":
                 self.reviewer._showQuestion()
+
             if hasattr(self._dictInt.mw, "migakuReloadEditorAndBrowser"):
                 self._dictInt.mw.migakuReloadEditorAndBrowser(note)
+
         if self.currentEditor and editor_compat.has_note(self.currentEditor):
             if name == "Google Images":
                 tFields = self.config["GoogleImageFields"]
@@ -905,6 +955,7 @@ class _MIDict(webview.AnkiWebView):
                     field_index = next(
                         (i for i, f in enumerate(note.keys()) if f == field_name), None
                     )
+
                     if field_index is not None:
                         text = self._definitionFor(
                             definition, field_name, model_name, note
@@ -933,14 +984,17 @@ class _MIDict(webview.AnkiWebView):
             addType = found
 
         tooltip = ""
+
         if self.config["tooltips"]:
             tooltip = " title=\"This determines the conditions for sending a definition (or a Google Image) to a field. Overwrite the target field's content. Add to the target field's current contents. Only add definitions to the target field if it is empty.\""
+
         if addType == "add":
             typeName = "&nbsp;Add"
         elif addType == "overwrite":
             typeName = "&nbsp;Overwrite"
         elif addType == "no":
             typeName = "&nbsp;If Empty"
+
         select = (
             '<div class="overwriteSelectCont"><div '
             + tooltip
@@ -950,13 +1004,16 @@ class _MIDict(webview.AnkiWebView):
             + self._getSelectedOverwriteType(dictName, addType)
             + "</div>"
         )
+
         return select
 
     def _getSelectedOverwriteType(self, dictName: str, addType: str) -> str:
         count = str(self._radioCount)
         checked = ""
+
         if addType == "add":
             checked = " checked"
+
         add = (
             '<label class="inCheckBox"><input'
             + checked
@@ -968,8 +1025,10 @@ class _MIDict(webview.AnkiWebView):
             + '" value="add"/>Add</label>'
         )
         checked = ""
+
         if addType == "overwrite":
             checked = " checked"
+
         overwrite = (
             '<label class="inCheckBox"><input'
             + checked
@@ -981,8 +1040,10 @@ class _MIDict(webview.AnkiWebView):
             + '" value="overwrite"/>Overwrite</label>'
         )
         checked = ""
+
         if addType == "no":
             checked = " checked"
+
         ifempty = (
             '<label class="inCheckBox"><input'
             + checked
@@ -1003,6 +1064,7 @@ class _MIDict(webview.AnkiWebView):
             + "</div>"
         )
         self._radioCount += 1
+
         return checks
 
     def _getFieldChecks(self, dictName: str) -> str:
@@ -1017,10 +1079,13 @@ class _MIDict(webview.AnkiWebView):
 
         if self.config["tooltips"]:
             tooltip = ' title="Select this dictionary\'s target fields for when sending a definition(or a Google Image) to a card. If a field does not exist in the target card, then it is ignored, otherwise the definition is added to all fields that exist within the target card."'
+
         title = "&nbsp;Select Fields ▾"
         length = len(selF)
+
         if length > 0:
             title = "&nbsp;" + str(length) + " Selected"
+
         select = (
             '<div class="fieldSelectCont"><div class="fieldSelect" '
             + tooltip
@@ -1030,6 +1095,7 @@ class _MIDict(webview.AnkiWebView):
             + self._getCheckBoxes(dictName, selF)
             + "</div>"
         )
+
         return select
 
     def _getCheckBoxes(self, dictName: str, selF: typing.Sequence[str]) -> str:
@@ -1075,6 +1141,7 @@ class _MIDict(webview.AnkiWebView):
         ):
             self._customFontsLoaded.append(selectedGroup["font"])
             self._injectFont(selectedGroup["font"])
+
         html, cleaned, singleTab = self._getHTMLResult(term, selectedGroup)
         self.eval(
             "addNewTab('%s', '%s', %s);"
@@ -1259,9 +1326,12 @@ class ClipThread(qt.QObject):
             if os.path.exists(path):
                 filename = str(time.time()).replace(".", "") + ".mp3"
                 destpath = os.path.join(self.addonPath, "temp", filename)
+
                 if not os.path.exists(destpath):
                     shutil.copyfile(path, destpath)
+
                     return destpath, filename
+
             return None, None
         except BaseException:
             return None, None
@@ -1288,9 +1358,11 @@ class ClipThread(qt.QObject):
 
     def _checkFileExists(self, source: str) -> bool:
         now = time.time()
+
         while True:
             if os.path.exists(source):
                 return True
+
             if time.time() - now > 15:
                 return False
 
@@ -1309,8 +1381,10 @@ class ClipThread(qt.QObject):
 
     def _moveExtensionMp3ToMediaFolder(self, source: str, filename: str) -> None:
         suffix = ""
+
         if utils.is_win:
             suffix = ".exe"
+
         ffmpeg = os.path.join(
             os.path.dirname(__file__), "user_files", "ffmpeg", "ffmpeg" + suffix
         )
@@ -1342,6 +1416,7 @@ class ClipThread(qt.QObject):
         audioFileName = card["audio"]
         imageFileName = card["image"]
         bulk = card["bulk"]
+
         if audioFileName:
             audioTempPath = os.path.join(
                 os.path.dirname(__file__), "temp", audioFileName
@@ -1436,7 +1511,9 @@ class ClipThread(qt.QObject):
                                 path = clip.replace("file://", "", 1)
                             else:
                                 path = clip.replace("file:///", "", 1)
+
                             temp, mp3 = self._moveAudioToTempFolder(path)
+
                             if temp and mp3:
                                 self.image.emit([temp, "[sound:" + mp3 + "]", mp3])
                         except BaseException:
@@ -1481,6 +1558,7 @@ class ClipThread(qt.QObject):
             self.listener = self.keyboard.Listener(
                 on_press=self._on_press, on_release=self._on_release
             )
+
         self.listener.start()
 
 
@@ -1525,11 +1603,13 @@ class DictInterface(qt.QWidget):
 
     def _getFontColor(self, color: qt.QColor) -> qt.QPalette:
         pal = qt.QPalette()
+
         # pal.setColor(qt.QPalette.ColorRole.Base, color)
         return pal
 
     def _getPalette(self, color: qt.QColor) -> qt.QPalette:
         pal = qt.QPalette()
+
         # pal.setColor(qt.QPalette.ColorRole.Background, color)
         return pal
 
@@ -1537,6 +1617,7 @@ class DictInterface(qt.QWidget):
         stretch = qt.QHBoxLayout()
         stretch.setContentsMargins(0, 0, 0, 0)
         stretch.addStretch()
+
         return stretch
 
     def _setAlwaysOnTop(self) -> None:
@@ -1558,8 +1639,10 @@ class DictInterface(qt.QWidget):
     def _startUp(self, terms: list[str]) -> None:
         terms = self._refineToValidSearchTerms(terms)
         willSearch = False
+
         if terms:
             willSearch = True
+
         self.allGroups = self._getAllGroups()
         self.config = self.getConfig()
         self.defaultGroups = self.db.getDefaultGroups()
@@ -1615,10 +1698,12 @@ class DictInterface(qt.QWidget):
 
         self.show()
         self.search.setFocus()
+
         if self.nightModeToggler.day:
             self._loadDay()
         else:
             self._loadNight()
+
         html, url = self._getHTMLURL(willSearch, self.nightModeToggler.day)
         self.dict.loadHTMLURL(html, url)
         self.alwaysOnTop = self.config["dictAlwaysOnTop"]
@@ -1645,6 +1730,7 @@ class DictInterface(qt.QWidget):
 
     def _restoreSizePos(self) -> None:
         sizePos = self.config["dictSizePos"]
+
         if sizePos:
             self.resize(sizePos[2], sizePos[3])
             self.move(sizePos[0], sizePos[1])
@@ -1688,9 +1774,11 @@ class DictInterface(qt.QWidget):
                 + f2
                 + "px;}</style>",
             )
+
             if not day:
                 html = html.replace('<style id="nightModeCss"></style>', nightStyle)
                 html = html.replace("var nightMode = false;", "var nightMode = true;")
+
             if not willSearch:
                 html = html.replace(
                     '<script id="initialValue"></script>',
@@ -1698,6 +1786,7 @@ class DictInterface(qt.QWidget):
                     + self.welcome
                     + "'); document.getElementsByClassName('tablinks')[0].classList.add('active');</script>",
                 )
+
             url = qt.QUrl.fromLocalFile(htmlPath)
 
         return html, url
@@ -1711,13 +1800,16 @@ class DictInterface(qt.QWidget):
 
     def _getInsertHTMLJS(self) -> str:
         insertHTML = os.path.join(self.addonPath, "js", "insertHTML.js")
+
         with open(insertHTML, "r", encoding="utf-8") as insertHTMLFile:
             return insertHTMLFile.read()
 
     def _focusWindow(self) -> None:
         self.show()
+
         if self.windowState() == qt.Qt.WindowState.WindowMinimized:
             self.setWindowState(qt.Qt.WindowState.WindowNoState)
+
         self.setFocus()
         self.activateWindow()
 
@@ -1729,11 +1821,13 @@ class DictInterface(qt.QWidget):
         html, url = self._getHTMLURL(willSearch, self.nightModeToggler.day)
         newDict.loadHTMLURL(html, url)
         newDict.setSType(self._sType)
+
         if self.dict.addWindow and self.dict.addWindow.scrollArea.isVisible():
             # TODO: @colin.kennedy - Do we actually need to do this?
             self.dict.addWindow.saveSizeAndPos()
             self.dict.addWindow.scrollArea.close()
             self.dict.addWindow.scrollArea.deleteLater()
+
         self.currentTarget.setText("")
         self.dict.currentEditor = None
         self.dict.reviewer = None
@@ -1741,6 +1835,7 @@ class DictInterface(qt.QWidget):
         self.dict.close()
         self.dict.deleteLater()
         self.dict = newDict
+
         if self.config["deinflect"]:
             self.dict.deinflect = True
         else:
@@ -1769,6 +1864,7 @@ class DictInterface(qt.QWidget):
 
         layoutH.addWidget(self.search)
         layoutH.addWidget(self.searchButton)
+
         if not utils.is_win:
             self.dictGroups.setFixedSize(108, 38)
             self.search.setFixedSize(104, 38)
@@ -1794,9 +1890,11 @@ class DictInterface(qt.QWidget):
         self.layoutH2.addWidget(self.targetLabel)
         self.currentTarget.setFixedHeight(38)
         self.layoutH2.addWidget(self.currentTarget)
+
         if not self.config["showTarget"]:
             self.currentTarget.hide()
             self.targetLabel.hide()
+
         self.layoutH2.addStretch()
         self.layoutH2.setContentsMargins(0, 1, 0, 0)
         self.layoutH2.setSpacing(1)
@@ -1808,6 +1906,7 @@ class DictInterface(qt.QWidget):
         layoutV.addWidget(self.dict)
         layoutV.setContentsMargins(0, 0, 0, 0)
         layoutV.setSpacing(1)
+
         return layoutV
 
     def _toggleMenuBar(self, vertical: bool) -> None:
@@ -1820,6 +1919,7 @@ class DictInterface(qt.QWidget):
 
     def _resizeEvent(self, event: typing.Optional[qt.QResizeEvent]) -> None:
         w = self.width()
+
         if w < 702 and not self.verticalBar:
             self.verticalBar = True
             self._toggleMenuBar(True)
@@ -1834,12 +1934,14 @@ class DictInterface(qt.QWidget):
         searchB = _SVGPushButton(40, 40)
         self._setSvg(searchB, "search")
         searchB.clicked.connect(self.initSearch)
+
         return searchB
 
     def _setupOpenSB(self) -> _SVGPushButton:
         openSB = _SVGPushButton(40, 40)
         self._setSvg(openSB, "sidebaropen")
         openSB.clicked.connect(self._toggleSB)
+
         return openSB
 
     def _toggleSB(self) -> None:
@@ -1849,18 +1951,22 @@ class DictInterface(qt.QWidget):
         else:
             self.openSB.opened = False
             self._setSvg(self.openSB, "sidebaropen")
+
         self.dict.eval("openSidebar()")
 
     def _setupTabMode(self) -> _SVGPushButton:
         TabMode = _SVGPushButton(34, 34)
+
         if self.config["onetab"]:
             TabMode.singleTab = True
             icon = "onetab"
         else:
             TabMode.singleTab = False
             icon = "tabs"
+
         self._setSvg(TabMode, icon)
         TabMode.clicked.connect(self._toggleTabMode)
+
         return TabMode
 
     def _toggleTabMode(self) -> None:
@@ -1875,20 +1981,24 @@ class DictInterface(qt.QWidget):
 
     def _setupConjugationMode(self) -> _SVGPushButton:
         conjugationMode = _SVGPushButton(40, 40)
+
         if self.config["deinflect"]:
             self.dict.deinflect = True
             icon = "conjugation"
         else:
             self.dict.deinflect = False
             icon = "closedcube"
+
         self._setSvg(conjugationMode, icon)
         conjugationMode.clicked.connect(self._toggleConjugationMode)
+
         return conjugationMode
 
     def _setupOpenHistory(self) -> _SVGPushButton:
         history = _SVGPushButton(40, 40)
         self._setSvg(history, "history")
         history.clicked.connect(self._openHistory)
+
         return history
 
     def _openHistory(self) -> None:
@@ -1908,6 +2018,7 @@ class DictInterface(qt.QWidget):
 
     def _loadDay(self) -> None:
         self.setPalette(self.ogPalette)
+
         if not utils.is_win:
             self.setStyleSheet(self._getMacOtherStyles())
             self.dictGroups.setStyleSheet(self.getMacComboStyle())
@@ -1919,8 +2030,10 @@ class DictInterface(qt.QWidget):
             self.dictGroups.setStyleSheet("")
             self._sType.setStyleSheet("")
             self._setAllIcons()
+
         if self.historyBrowser:
             self.historyBrowser.setColors()
+
         if self.dict.addWindow:
             self.dict.addWindow.setColors()
 
@@ -1933,10 +2046,13 @@ class DictInterface(qt.QWidget):
             self.setStyleSheet(self._getOtherStyles())
             self.dictGroups.setStyleSheet(self.getComboStyle())
             self._sType.setStyleSheet(self.getComboStyle())
+
         self.setPalette(self.nightPalette)
         self._setAllIcons()
+
         if self.dict.addWindow:
             self.dict.addWindow.setColors()
+
         if self.historyBrowser:
             self.historyBrowser.setColors()
 
@@ -2030,12 +2146,14 @@ class DictInterface(qt.QWidget):
         plusB = _SVGPushButton(40, 40)
         self._setSvg(plusB, "plus")
         plusB.clicked.connect(self._incFont)
+
         return plusB
 
     def _setupMinus(self) -> _SVGPushButton:
         minusB = _SVGPushButton(40, 40)
         self._setSvg(minusB, "minus")
         minusB.clicked.connect(self._decFont)
+
         return minusB
 
     def _decFont(self) -> None:
@@ -2090,20 +2208,25 @@ class DictInterface(qt.QWidget):
         dg = sorted(list(self.defaultGroups.keys()))
         dictGroups.addItems(dg)
         current = self.config["currentGroup"]
+
         if current in dg or current in ug or current in defaults:
             dictGroups.setCurrentText(current)
+
         group = typing.cast(typer.GroupName, dictGroups.currentText())
         dictGroups.currentIndexChanged.connect(
             lambda: self.writeConfig("currentGroup", group)
         )
+
         return dictGroups
 
     def _setupSearchType(self) -> qt.QComboBox:
         searchTypes = qt.QComboBox()
         searchTypes.addItems(self.searchOptions)
         current = self.config["searchMode"]
+
         if current in self.searchOptions:
             searchTypes.setCurrentText(current)
+
         searchTypes.setFixedHeight(30)
         searchTypes.setFixedWidth(80)
         searchTypes.setContentsMargins(0, 0, 0, 0)
@@ -2111,6 +2234,7 @@ class DictInterface(qt.QWidget):
         searchTypes.currentIndexChanged.connect(
             lambda: self.writeConfig("searchMode", text)
         )
+
         return searchTypes
 
     def _getSelectedDictGroup(self) -> typer.DictionaryGroup2:
@@ -2118,14 +2242,17 @@ class DictInterface(qt.QWidget):
 
         if cur in self.userGroups:
             return self.userGroups[cur]
+
         if cur == "All":
             return self.allGroups
+
         if cur == "Google Images":
             return {
                 "dictionaries": [{"dict": "Google Images", "lang": ""}],
                 "customFont": False,
                 "font": "",
             }
+
         if cur == "Forvo":
             return {
                 "dictionaries": [{"dict": "Forvo", "lang": ""}],
@@ -2154,6 +2281,7 @@ class DictInterface(qt.QWidget):
 
     def _getHistory(self) -> list[list[str]]:
         path = os.path.join(self.mw.col.media.dir(), "_searchHistory.json")
+
         if not os.path.exists(path):
             return []
 
@@ -2170,6 +2298,7 @@ class DictInterface(qt.QWidget):
         searchBox.setFixedWidth(100)
         searchBox.returnPressed.connect(self.initSearch)
         searchBox.setContentsMargins(0, 0, 0, 0)
+
         return searchBox
 
     def _getMacOtherStyles(self) -> str:
@@ -2494,8 +2623,10 @@ QScrollBar:vertical {
     def ensureVisible(self) -> None:
         if not self.isVisible():
             self.show()
+
         if self.windowState() == qt.Qt.WindowState.WindowMinimized:
             self.setWindowState(qt.Qt.WindowState.WindowNoState)
+
         self.setFocus()
         self.activateWindow()
 
@@ -2506,10 +2637,13 @@ QScrollBar:vertical {
         if not term:
             term = self.search.text()
             term = term.strip()
+
         term = term.strip()
         term = self._cleanTermBrackets(term)
+
         if term == "":
             return
+
         self.search.setText(term.strip())
         self._addToHistory(term)
         self.dict.addNewTab(term, selectedGroup)
@@ -2535,21 +2669,27 @@ QScrollBar:vertical {
         self.dictGroups = newDictGroupsCombo
         previouslyOnTop = self.alwaysOnTop
         self.alwaysOnTop = self.config["dictAlwaysOnTop"]
+
         if previouslyOnTop != self.alwaysOnTop:
             self._setAlwaysOnTop()
+
         self._setAlwaysOnTop()
+
         if not self.config["showTarget"]:
             self.currentTarget.hide()
             self.targetLabel.hide()
         else:
             self.targetLabel.show()
             self.currentTarget.show()
+
         if self.config["tooltips"]:
             self.dictGroups.setToolTip("Select the dictionary group.")
+
         if not utils.is_win:
             self.dictGroups.setFixedSize(108, 38)
         else:
             self.dictGroups.setFixedSize(110, 38)
+
         if self.nightModeToggler.day:
             if not utils.is_win:
                 self.dictGroups.setStyleSheet(self.getMacComboStyle())
@@ -2560,6 +2700,7 @@ QScrollBar:vertical {
                 self.dictGroups.setStyleSheet(self.getMacNightComboStyle())
             else:
                 self.dictGroups.setStyleSheet(self.getComboStyle())
+
         self._resetDict(willSearch, terms)
 
     def saveHistory(self) -> None:

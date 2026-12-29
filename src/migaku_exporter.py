@@ -11,13 +11,17 @@ def _getTermHeaderText(
 ) -> str:
     term = entry["term"]
     altterm = entry["altterm"]
+
     if altterm == term:
         altterm == ""
+
     pron = entry["pronunciation"]
+
     if pron == term:
         pron = ""
 
     termHeader = ""
+
     for header in termHeader:
         if header == "term":
             termHeader += fb + term + bb
@@ -28,8 +32,11 @@ def _getTermHeaderText(
             if pron != "":
                 if termHeader != "":
                     termHeader += " "
+
                 termHeader += pron + " "
+
     termHeader += entry["starCount"]
+
     return termHeader
 
 
@@ -76,12 +83,15 @@ def addDefinitionsToCardExporterNote(
                     term, tableName, str(limit), dictName
                 )
                 tresults.append(formatDefinitions(dresults, termHeader, dh, fb, bb))
+
             results = "<br><br>".join([i for i in tresults if i != ""])
+
             if results != "":
                 if note[targetField] == "" or note[targetField] == "<br>":
                     note[targetField] = results
                 else:
                     note[targetField] += "<br><br>" + results
+
     return note
 
 
@@ -102,6 +112,7 @@ def formatDefinitions(
         else:
             stars = r["starCount"]
             text = r["definition"]
+
             if "】" in text:
                 text = text.replace("】", "】" + stars + " ", 1)
             elif "<br>" in text:

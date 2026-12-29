@@ -139,8 +139,10 @@ class MiWizard(qt.QDialog):
         page.wizard = self
         page.hide()
         page_lyt = page.layout()
+
         if page_lyt:
             page_lyt.setContentsMargins(0, 0, 0, 0)
+
         page.setSizePolicy(
             qt.QSizePolicy.Policy.Expanding, qt.QSizePolicy.Policy.Expanding
         )
@@ -160,6 +162,7 @@ class MiWizard(qt.QDialog):
         back_populate: bool = True,
     ) -> None:
         self._page_back[page] = back_page
+
         if back_populate and back_page:
             self.set_page_next(back_page, page, back_populate=False)
 
@@ -170,6 +173,7 @@ class MiWizard(qt.QDialog):
         back_populate: bool = True,
     ) -> None:
         self._page_next[page] = next_page
+
         if back_populate and next_page:
             self.set_page_back(next_page, page, back_populate=False)
 
@@ -179,6 +183,7 @@ class MiWizard(qt.QDialog):
         if self._current_page:
             self._current_page.on_hide(is_next, is_back)
             self._current_page.hide()
+
         self._current_page = page
 
         page.on_show(is_next)
@@ -231,10 +236,12 @@ class MiWizard(qt.QDialog):
             header_text = ""
 
             title = self._current_page.title
+
             if title:
                 header_text += "<h2>%s</h2>" % title
 
             subtitle = self._current_page.subtitle
+
             if subtitle:
                 header_text += "<h4>%s</h4>" % subtitle
 
@@ -246,10 +253,12 @@ class MiWizard(qt.QDialog):
                 self._header_lbl.setVisible(False)
 
             pixmap = self._current_page.pixmap
+
             if pixmap:
                 self._pixmap_lbl.setPixmap(pixmap)
             else:
                 self._pixmap_lbl.clear()
+
             self._pixmap_lbl.setVisible(bool(pixmap))
 
             self._btn_back.setText(self._current_page.back_text)

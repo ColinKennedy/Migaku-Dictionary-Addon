@@ -60,13 +60,16 @@ def _collect() -> None:
     report["startup_warnings"] = warnings
 
     patched = {}
+
     for name in ("Editor", "NewEditor"):
         cls = getattr(editor_, name, None)
+
         if cls is not None:
             patched[name] = {
                 "onBridgeCmd": cls.onBridgeCmd.__name__,
                 "setupWeb": getattr(cls.setupWeb, "__name__", "?"),
             }
+
     report["editor_patches"] = patched
 
     try:
@@ -185,12 +188,14 @@ def _init(self, *args, **kwargs):  # type: ignore[no-untyped-def]
 
     def _watchdog() -> None:
         found = []
+
         for widget in QApplication.topLevelWidgets():
             if widget.isVisible():
                 texts = [label.text()[:120] for label in widget.findChildren(QLabel)][
                     :4
                 ]
                 found.append([type(widget).__name__, widget.windowTitle(), texts])
+
         print("STALLED " + json.dumps([found, uncaught]), flush=True)
 
         import faulthandler

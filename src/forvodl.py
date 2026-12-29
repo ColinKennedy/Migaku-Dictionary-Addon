@@ -112,6 +112,7 @@ class Forvo(qt.QRunnable):
         self, term: str
     ) -> typing.Union[str, typing.Literal[False]]:
         urls = self.search(term)
+
         if len(urls) > 0:
             return json.dumps(urls)
 
@@ -125,7 +126,9 @@ class Forvo(qt.QRunnable):
             self.signals.noResults.emit(
                 "The Forvo Dictionary could not be loaded, please confirm that your are connected to the internet and try again. "
             )
+
             return []
+
         results = html
 
         return self._generateURLS(results)
@@ -135,14 +138,17 @@ class Forvo(qt.QRunnable):
         matches = typing.cast(
             list[str], re.findall(r"var pronunciations = \[([\w\W\n]*?)\];", results)
         )
+
         if not matches:
             return []
+
         audio = matches[0]
         data = re.findall(
             self._selLang
             + r'.*?Pronunciation by (?:<a.*?>)?(\w+).*?class="lang_xx"\>(.*?)\<.*?,.*?,.*?,.*?,\'(.+?)\',.*?,.*?,.*?\'(.+?)\'',
             audio,
         )
+
         if not data:
             return []
 
@@ -179,9 +185,11 @@ class Forvo(qt.QRunnable):
             self._selLang = lang
             self._langShortCut = _languages[self._selLang]
             self._GOOGLE_SEARCH_URL = "https://forvo.com/word/◳t/#" + self._langShortCut
+
         query = self._GOOGLE_SEARCH_URL.replace(
             "◳t", re.sub(r'[\/\'".,&*@!#()\[\]\{\}]', "", term)
         )
+
         return self._forvo_search(query)
 
 
@@ -200,4 +208,5 @@ def _decodeURL(
         + "/mp3/"
         + base64.b64decode(url1).decode("utf-8", "strict")
     )
+
     return url1, url2

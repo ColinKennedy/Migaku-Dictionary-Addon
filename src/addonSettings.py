@@ -375,10 +375,12 @@ class SettingsGui(qt.QTabWidget):
             "Yiddish",
         ]
         self.setMinimumSize(850, 550)
+
         if not utils.is_win:
             self.resize(1034, 550)
         else:
             self.resize(920, 550)
+
         # self.setContextMenuPolicy(qt.Qt.NoContextMenu)
         self.setContextMenuPolicy(qt.Qt.ContextMenuPolicy.NoContextMenu)
         self.setWindowTitle("Migaku Dictionary Settings (Ver. " + _verNumber + ")")
@@ -541,6 +543,7 @@ class SettingsGui(qt.QTabWidget):
         self._convertToMp3.setChecked(config["mp3Convert"])
         self._disableCondensedMessages.setChecked(config["disableCondensed"])
         self._dictOnTop.setChecked(config["dictAlwaysOnTop"])
+
         if (
             typing.cast(typing.Any, config.get("condensedAudioDirectory", False))
             is not False
@@ -575,10 +578,12 @@ class SettingsGui(qt.QTabWidget):
         nc["disableCondensed"] = self._disableCondensedMessages.isChecked()
         nc["safeSearch"] = self._safeSearch.isChecked()
         nc["dictAlwaysOnTop"] = self._dictOnTop.isChecked()
+
         if self._chooseAudioDirectory.text() != "Choose Directory":
             nc["condensedAudioDirectory"] = self._chooseAudioDirectory.text()
         else:
             nc["condensedAudioDirectory"] = None
+
         self._mw.addonManager.writeConfig(
             __name__,
             typing.cast(dict[typing.Any, typing.Any], nc),
@@ -601,6 +606,7 @@ class SettingsGui(qt.QTabWidget):
                 None, "Select Condensed Audio Directory"
             )
         )
+
         if directory:
             self._chooseAudioDirectory.setText(directory)
         else:
@@ -608,8 +614,10 @@ class SettingsGui(qt.QTabWidget):
 
     def _getGroupTemplateTable(self) -> qt.QTableWidget:
         macLin = False
+
         if utils.is_mac or utils.is_lin:
             macLin = True
+
         groupTemplates = qt.QTableWidget()
         groupTemplates.setColumnCount(3)
         tableHeader = groupTemplates.horizontalHeader()
@@ -626,13 +634,16 @@ class SettingsGui(qt.QTabWidget):
         groupTemplates.setSelectionBehavior(
             qt.QAbstractItemView.SelectionBehavior.SelectRows
         )
+
         if macLin:
             groupTemplates.setColumnWidth(1, 50)
             groupTemplates.setColumnWidth(2, 40)
         else:
             groupTemplates.setColumnWidth(1, 40)
             groupTemplates.setColumnWidth(2, 40)
+
         tableHeader.hide()
+
         return groupTemplates
 
     # TODO: @ColinKennedy Remove later
@@ -646,6 +657,7 @@ class SettingsGui(qt.QTabWidget):
     def _editGroup(self, row: int) -> None:
         groupName = self._get_group_text(row)
         dictGroups = self._getConfig()["DictionaryGroups"]
+
         if groupName in dictGroups:
             group = dictGroups[groupName]
             dictEditor = addDictGroup.DictGroupEditor(
@@ -732,6 +744,7 @@ class SettingsGui(qt.QTabWidget):
                 dictionaryList.append(dictName)
 
         dictionaryList = sorted(dictionaryList, key=str.casefold)
+
         return dictionaryList
 
     def _initHandlers(self) -> None:
@@ -779,6 +792,7 @@ class SettingsGui(qt.QTabWidget):
         label = qt.QLabel(text)
         label.setFixedHeight(30)
         label.setFixedWidth(width)
+
         return label
 
     def _getLineSeparator(self) -> qt.QFrame:
@@ -786,6 +800,7 @@ class SettingsGui(qt.QTabWidget):
         line.setFrameShape(qt.QFrame.Shape.VLine)
         line.setFrameShadow(qt.QFrame.Shadow.Plain)
         line.setStyleSheet('QFrame[frameShape="5"]{color: #D5DFE5;}')
+
         return line
 
     def _setupLayout(self) -> None:
@@ -962,13 +977,16 @@ class SettingsGui(qt.QTabWidget):
     def _getSVGWidget(self, name: str) -> _MigakuSVG:
         widget = _MigakuSVG(os.path.join(self.addonPath, "icons", name))
         widget.setFixedSize(27, 27)
+
         return widget
 
     def _getHTML(self) -> tuple[str, qt.QUrl]:
         htmlPath = os.path.join(self.addonPath, "guide.html")
         url = qt.QUrl.fromLocalFile(htmlPath)
+
         with open(htmlPath, "r", encoding="utf-8") as fh:
             html = fh.read()
+
         return html, url
 
     def _getUserGuideTab(self) -> webview.AnkiWebView:
@@ -985,6 +1003,7 @@ class SettingsGui(qt.QTabWidget):
         html, url = self._getHTML()
         _verify(guide.page()).setHtml(html, url)
         guide.setObjectName("tab_4")
+
         return guide
 
     def _getAboutTab(self) -> qt.QWidget:
@@ -1085,48 +1104,58 @@ class SettingsGui(qt.QTabWidget):
     def loadGroupTable(self) -> None:
         self._dictGroups.setRowCount(0)
         dictGroups = self._getConfig()["DictionaryGroups"]
+
         for groupName in dictGroups:
             rc = self._dictGroups.rowCount()
             self._dictGroups.setRowCount(rc + 1)
             self._dictGroups.setItem(rc, 0, qt.QTableWidgetItem(groupName))
             editButton = qt.QPushButton("Edit")
+
             if utils.is_win:
                 editButton.setFixedWidth(40)
             else:
                 editButton.setFixedWidth(50)
                 editButton.setFixedHeight(30)
+
             editButton.clicked.connect(self._editGroupRow(rc))
             self._dictGroups.setCellWidget(rc, 1, editButton)
             deleteButton = qt.QPushButton("X")
+
             if utils.is_win:
                 deleteButton.setFixedWidth(40)
             else:
                 deleteButton.setFixedWidth(40)
                 deleteButton.setFixedHeight(30)
+
             deleteButton.clicked.connect(self._removeGroupRow(rc))
             self._dictGroups.setCellWidget(rc, 2, deleteButton)
 
     def loadTemplateTable(self) -> None:
         self._exportTemplates.setRowCount(0)
         exportTemplates = self._getConfig()["ExportTemplates"]
+
         for template in exportTemplates:
             rc = self._exportTemplates.rowCount()
             self._exportTemplates.setRowCount(rc + 1)
             self._exportTemplates.setItem(rc, 0, qt.QTableWidgetItem(template))
             editButton = qt.QPushButton("Edit")
+
             if utils.is_win:
                 editButton.setFixedWidth(40)
             else:
                 editButton.setFixedWidth(50)
                 editButton.setFixedHeight(30)
+
             editButton.clicked.connect(self._editTempRow(rc))
             self._exportTemplates.setCellWidget(rc, 1, editButton)
             deleteButton = qt.QPushButton("X")
+
             if utils.is_win:
                 deleteButton.setFixedWidth(40)
             else:
                 deleteButton.setFixedWidth(40)
                 deleteButton.setFixedHeight(30)
+
             deleteButton.clicked.connect(self._removeTempRow(rc))
             self._exportTemplates.setCellWidget(rc, 2, deleteButton)
 

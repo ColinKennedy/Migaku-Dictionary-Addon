@@ -121,6 +121,7 @@ class FreqConjWebWindow(qt.QDialog):
             )
         else:
             msg = 'Imported conjugation data for "%s".' % self._dst_lang
+
         qt.QMessageBox.information(self, self.windowTitle(), msg)
 
         self.accept()

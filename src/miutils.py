@@ -44,8 +44,10 @@ def miInfo(
 
     icon = qt.QIcon(join(_addon_path, "icons", "migaku.png"))
     mb = qt.QMessageBox(parent)
+
     if not day:
         mb.setStyleSheet(" QMessageBox {background-color: #272828;}")
+
     mb.setText(text)
     mb.setWindowIcon(icon)
     mb.setWindowTitle(title)

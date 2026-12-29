@@ -51,11 +51,13 @@ class DictGroupEditor(qt.QDialog):
         self._dictList = dictionaries
         self._loadDictionaries(dictionaries)
         self._new = True
+
         if group:
             self._new = False
             self._loadGroupEditor(group, groupName)
         else:
             self.clearGroupEditor()
+
         self._initHandlers()
         self._initTooltips()
 
@@ -187,6 +189,7 @@ class DictGroupEditor(qt.QDialog):
             "Font Files (*.ttf *.woff *.woff2 *.eot)",
             options=options,
         )
+
         if fileName:
             if (
                 not fileName.endswith(".ttf")
@@ -195,7 +198,9 @@ class DictGroupEditor(qt.QDialog):
                 and not fileName.endswith(".eot")
             ):
                 miutils.miInfo("Please select a font file.", level="err")
+
                 return
+
             self._fontFileName.setText(ntpath.basename(fileName))
             self._fontToMove = fileName
 
@@ -204,28 +209,38 @@ class DictGroupEditor(qt.QDialog):
 
         newConfig = self._getConfig()
         gn = self._groupName.text()
+
         if gn == "":
             miutils.miInfo("The dictionary group must have a name.", level="wrn")
+
             return
+
         curGroups = newConfig["DictionaryGroups"]
+
         if self._new and gn in curGroups:
             miutils.miInfo(
                 "A new dictionary group must have a unique name.", level="wrn"
             )
+
             return
+
         if self._fontFromDropdown.isChecked():
             fontName = self._fontDropDown.currentText()
             customFont = False
 
         else:
             fontName = self._fontFileName.text()
+
             if fontName == "None Selected":
                 miutils.miInfo(
                     "You must select a file if you will be using a font from a file.",
                     level="wrn",
                 )
+
                 return
+
             customFont = True
+
             if not os.path.exists(
                 os.path.join(self._settings.addonPath, "user_files", "fonts", fontName)
             ):
@@ -239,6 +254,7 @@ class DictGroupEditor(qt.QDialog):
                         "The font file was unable to be loaded, please ensure your file exists in the target folder and try again.",
                         level="err",
                     )
+
                     return
 
         selectedDicts = self._getSelectedDictionaryNames()
@@ -361,6 +377,7 @@ class DictGroupEditor(qt.QDialog):
         fonts = qt.QComboBox()
         fams = qt.QFontDatabase.families()
         fonts.addItems(fams)
+
         return fonts
 
     def _loadDictionaries(self, dictionaries: typing.Iterable[str]) -> None:
@@ -374,6 +391,7 @@ class DictGroupEditor(qt.QDialog):
             checkBox.setStyleSheet("QCheckBox{padding-left:10px;}")
             self._dictionaries.setCellWidget(rc, 2, checkBox)
             checkBox.clicked.connect(self._setOrder(rc))
+
         self._addDefaultDict("Google Images")
         self._addDefaultDict("Forvo")
 
@@ -390,8 +408,10 @@ class DictGroupEditor(qt.QDialog):
 
     def _setupDictionaries(self) -> qt.QTableWidget:
         macLin = False
+
         if utils.is_mac or utils.is_lin:
             macLin = True
+
         dictionaries = qt.QTableWidget()
         dictionaries.setColumnCount(3)
         tableHeader = dictionaries.horizontalHeader()

@@ -290,15 +290,20 @@ class Google(qt.QRunnable):
 
     def _query_gen(self, keyword: str) -> typing.Generator[str, None, None]:
         page = 0
+
         while True:
             queryDict = {"q": keyword, "tbm": "isch"}
+
             if self._safeSearch:
                 queryDict["safe"] = "active"
+
             params = urllib.parse.urlencode(queryDict)
+
             if self.region == "Japan":
                 url = "https://www.google.co.jp/search"
             else:
                 url = self._GOOGLE_SEARCH_URL
+
             yield url + "?" + params
             page += 1
 
@@ -306,13 +311,17 @@ class Google(qt.QRunnable):
         pattern = r"AF_initDataCallback[\s\S]+AF_initDataCallback\({key: '[\s\S]+?',[\s\S]+?data:(\[[\s\S]+\])[\s\S]+?<\/script><script id="
         matches = re.findall(pattern, html)
         results: list[str] = []
+
         try:
             if len(matches) > 0:
                 decoded = json.loads(matches[0])[31][0][12][2]
+
                 for d in decoded:
                     d1 = d[1]
+
                     if d1:
                         results.append(str(d1[3][0]))
+
             return results
         except BaseException:
             # TODO: @ColinKennedy - Adjust try/except
@@ -326,14 +335,19 @@ class Google(qt.QRunnable):
 
         firstImages: list[str] = []
         tempImages: list[str] = []
+
         for idx, image in enumerate(images):
             tempImages.append(image)
+
             if len(tempImages) > 2 and len(firstImages) < 1:
                 firstImages.extend(tempImages)
                 tempImages = []
+
             if len(tempImages) > 2 and len(firstImages) > 1:
                 break
+
         html = '<div class="googleCont">'
+
         for img in firstImages:
             html += (
                 '<div class="imgBox"><div onclick="toggleImageSelect(this)" data-url="'
@@ -342,7 +356,9 @@ class Google(qt.QRunnable):
                 + img
                 + '"></div>'
             )
+
         html += '</div><div class="googleCont">'
+
         for img in tempImages:
             html += (
                 '<div class="imgBox"><div onclick="toggleImageSelect(this)" data-url="'
@@ -351,11 +367,13 @@ class Google(qt.QRunnable):
                 + img
                 + '"></div>'
             )
+
         html += (
             '</div><button class="imageLoader" onclick="loadMoreImages(this, \\\''
             + "\\' , \\'".join(_getCleanedUrls(images))
             + "\\')\">Load More</button>"
         )
+
         return html
 
     def _getPreparedResults(self, term: str, idName: str) -> list[str]:
@@ -370,49 +388,63 @@ class Google(qt.QRunnable):
         region: str = "",
     ) -> typing.Optional[list[str]]:
         results: list[str] = []
+
         if not region:
             region = _COUNTRY_CODES[self.region]
+
         total = 0
         finished = False
+
         while True:
             try:
                 count = 0
+
                 while not finished:
                     count += 1
                     hr = self._session.get(next(query_gen) + "&ijn=0&cr=" + region)
                     html = hr.text
+
                     if not html and "<!doctype html>" not in html:
                         if count > 5:
                             finished = True
+
                             break
+
                         self._initSession()
                         time.sleep(0.1)
                     else:
                         finished = True
+
                         break
             except BaseException:
                 self.signals.noResults.emit(
                     "The Google Image Dictionary could not establish a connection. Please ensure you are connected to the internet and try again. If you will be without internet for some time, consider using a template that does not include the Google Images Dictionary in order to prevent this message appearing everytime a search is performed. "
                 )
+
                 return None
+
             results = self._getResultsFromRawHtml(html)
+
             if len(results) == 0:
                 soup = bs4.BeautifulSoup(html, "html.parser")
                 elements = soup.select(".rg_meta.notranslate")
                 jsons = [json.loads(e.get_text()) for e in elements]
 
                 image_url_list = [js["ou"] for js in jsons]
+
                 if not len(image_url_list):
 
                     break
                 elif len(image_url_list) > maximum - total:
                     results += image_url_list[: maximum - total]
+
                     break
                 else:
                     results += image_url_list
                     total += len(image_url_list)
             else:
                 break
+
         return results
 
     def search(
@@ -464,4 +496,5 @@ def search(target: str, number: int) -> list[str]:
     google = Google()
 
     results = google.search(target_name, maximum=number) or []
+
     return results

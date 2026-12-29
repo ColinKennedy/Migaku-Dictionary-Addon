@@ -55,10 +55,13 @@ def _getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
 
         videoEmbeds = []
         count = 0
+
         for vid in videoIds:
             if count > 6:
                 break
+
             count += 1
+
             if count == 1:
                 videoEmbeds.append("<h2>Check Out Our Latest Release:</h2>")
                 videoEmbeds.append(
@@ -71,6 +74,7 @@ def _getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
             else:
                 if count == 2:
                     videoEmbeds.append("<h2>Previous Videos:</h2>")
+
                 videoEmbeds.append(
                     '<div class="iframe-wrapper" style="display:inline-block"><div class="clickable-video-link" data-vid="'
                     + vid
@@ -78,6 +82,7 @@ def _getLatestVideos() -> tuple[typing.Optional[str], typing.Optional[str]]:
                     + vid
                     + '" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
                 )
+
         return "".join(videoEmbeds), videoIds[0]
     except BaseException:
         return None, None
@@ -115,6 +120,7 @@ def _miMessage(text: str, parent: typing.Optional[qt.QWidget] = None) -> bool:
     b.setDefault(True)
     mb.exec()
     wv.deleteLater()
+
     if cb.isChecked():
         return True
     else:
@@ -209,8 +215,10 @@ def _attemptShowMigakuBrandUpdateMessage() -> None:
 
     config = _getConfig()
     shouldShow = config["displayAgain"]
+
     if shouldShow and not _MIGAKU_SHOULD_NOT_SHOW_MESSAGE:
         videoIds, _videoId = _getLatestVideos()
+
         if videoIds:
             _displayMessageMaybeDisableMessage(videoIds, config)
         else:

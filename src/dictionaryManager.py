@@ -298,6 +298,7 @@ class DictionaryManagerWidget(qt.QWidget):
         dlg.resize(350, dlg.sizeHint().height())
         ok = dlg.exec()
         txt = dlg.textValue()
+
         return txt, ok
 
     def _reload_tree_widget(self) -> None:
@@ -365,6 +366,7 @@ class DictionaryManagerWidget(qt.QWidget):
 
         if curr_item:
             curr_item_parent = curr_item.parent()
+
             if curr_item_parent:
                 return curr_item_parent
 
@@ -376,6 +378,7 @@ class DictionaryManagerWidget(qt.QWidget):
 
         if curr_item:
             curr_item_parent = curr_item.parent()
+
             if curr_item_parent is None:
                 return None
 
@@ -389,12 +392,15 @@ class DictionaryManagerWidget(qt.QWidget):
         db = dictdb.get()
 
         text, ok = self._get_string("Select name of new language")
+
         if not ok:
             return
 
         name = text.strip()
+
         if not name:
             self._info("Language names may not be empty.")
+
             return
 
         try:
@@ -417,8 +423,10 @@ class DictionaryManagerWidget(qt.QWidget):
         db = dictdb.get()
 
         lang_item = self._get_current_lang_item()
+
         if lang_item is None:
             return
+
         lang_name = lang_item.data(0, qt.Qt.ItemDataRole.UserRole + 0)
 
         r = qt.QMessageBox.question(
@@ -455,6 +463,7 @@ class DictionaryManagerWidget(qt.QWidget):
 
     def _set_freq_data(self) -> None:
         lang_name = self._get_current_lang_dict()[0]
+
         if lang_name is None:
             return
 
@@ -464,6 +473,7 @@ class DictionaryManagerWidget(qt.QWidget):
             os.path.expanduser("~"),
             "JSON Files (*.json);;All Files (*.*)",
         )[0]
+
         if not path:
             return
 
@@ -476,6 +486,7 @@ class DictionaryManagerWidget(qt.QWidget):
             shutil.copy(path, dst_path)
         except shutil.Error:
             self._info("Importing frequency data failed.")
+
             return
 
         self._info(
@@ -485,8 +496,10 @@ class DictionaryManagerWidget(qt.QWidget):
 
     def _web_freq_data(self) -> None:
         lang_item = self._get_current_lang_item()
+
         if lang_item is None:
             return
+
         lang_name = lang_item.data(0, qt.Qt.ItemDataRole.UserRole + 0)
 
         freqConjWebWindow.FreqConjWebWindow.execute_modal(
@@ -495,6 +508,7 @@ class DictionaryManagerWidget(qt.QWidget):
 
     def _set_conj_data(self) -> None:
         lang_name = self._get_current_lang_dict()[0]
+
         if lang_name is None:
             return
 
@@ -504,6 +518,7 @@ class DictionaryManagerWidget(qt.QWidget):
             os.path.expanduser("~"),
             "JSON Files (*.json);;All Files (*.*)",
         )[0]
+
         if not path:
             return
 
@@ -516,14 +531,17 @@ class DictionaryManagerWidget(qt.QWidget):
             shutil.copy(path, dst_path)
         except shutil.Error:
             self._info("Importing conjugation data failed.")
+
             return
 
         self._info('Imported conjugation data for "%s".' % lang_name)
 
     def _web_conj_data(self) -> None:
         lang_item = self._get_current_lang_item()
+
         if lang_item is None:
             return
+
         lang_name = lang_item.data(0, qt.Qt.ItemDataRole.UserRole + 0)
 
         freqConjWebWindow.FreqConjWebWindow.execute_modal(
@@ -532,8 +550,10 @@ class DictionaryManagerWidget(qt.QWidget):
 
     def _import_dict(self) -> None:
         lang_item = self._get_current_lang_item()
+
         if lang_item is None:
             return
+
         lang_name = lang_item.data(0, qt.Qt.ItemDataRole.UserRole + 0)
 
         path = qt.QFileDialog.getOpenFileName(
@@ -542,6 +562,7 @@ class DictionaryManagerWidget(qt.QWidget):
             os.path.expanduser("~"),
             "ZIP Files (*.zip);;All Files (*.*)",
         )[0]
+
         if not path:
             return
 
@@ -552,6 +573,7 @@ class DictionaryManagerWidget(qt.QWidget):
             importDict(lang_name, path, dict_name)
         except ValueError as e:
             self._info(str(e))
+
             return
 
         dict_item = qt.QTreeWidgetItem([dict_name.replace("_", " ")])
@@ -563,8 +585,10 @@ class DictionaryManagerWidget(qt.QWidget):
 
     def _web_installer_lang(self) -> None:
         lang_item = self._get_current_lang_item()
+
         if lang_item is None:
             return
+
         lang_name = lang_item.data(0, qt.Qt.ItemDataRole.UserRole + 0)
 
         dictionaryWebInstallWizard.DictionaryWebInstallWizard.execute_modal(lang_name)
@@ -574,8 +598,10 @@ class DictionaryManagerWidget(qt.QWidget):
         db = dictdb.get()
 
         dict_item = self._get_current_dict_item()
+
         if dict_item is None:
             return
+
         dict_name = dict_item.data(0, qt.Qt.ItemDataRole.UserRole + 1)
         dict_display = dict_item.data(0, qt.Qt.ItemDataRole.DisplayRole)
 
@@ -599,6 +625,7 @@ class DictionaryManagerWidget(qt.QWidget):
         db = dictdb.get()
 
         dict_name = self._get_current_lang_dict()[1]
+
         if dict_name is None:
             return
 
@@ -620,9 +647,12 @@ class DictionaryManagerWidget(qt.QWidget):
 
         for part_txt in parts_txt:
             part = part_txt.strip().lower()
+
             if part not in valid_parts:
                 self._info('The term header part "%s" is not valid.' % part_txt)
+
                 return
+
             parts.append(part)
 
         db.setDictTermHeader(dict_clean, json.dumps(parts))
@@ -754,6 +784,7 @@ def _getAdjustedDefinition(definition: str) -> str:
     definition = definition.replace("<br>", "◟")
     definition = definition.replace("<", "&lt;").replace(">", "&gt;")
     definition = definition.replace("◟", "<br>").replace("\n", "<br>")
+
     return re.sub(r"<br>$", "", definition)
 
 
@@ -872,12 +903,16 @@ def _computeYomiDictionaryByFrequency(
 def _getStarCount(freq: int) -> str:
     if freq < 1501:
         return "★★★★★"
+
     if freq < 5001:
         return "★★★★"
+
     if freq < 15001:
         return "★★★"
+
     if freq < 30001:
         return "★★"
+
     if freq < 60001:
         return "★"
 

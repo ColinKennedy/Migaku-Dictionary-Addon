@@ -46,6 +46,7 @@ def _download_image(
             Qt.TransformationMode.SmoothTransformation,
         )
         image.save(filename)
+
         return '<img src="' + filename + '">'
     except BaseException:
         return False
