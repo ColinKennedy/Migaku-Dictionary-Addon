@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import collections
-import json
 import logging
 import os
 import re
@@ -580,9 +579,6 @@ Please review your template and notetype combination."""),
         self._imgName = None
 
     def _getDefinitions(self) -> qt.QTableWidget:
-        macLin = False
-        if utils.is_mac or utils.is_lin:
-            macLin = True
         definitions = qt.QTableWidget()
         definitions.setMinimumHeight(100)
         definitions.setColumnCount(3)
@@ -715,7 +711,7 @@ Please review your template and notetype combination."""),
         model = self._definitions.selectionModel()
 
         if not model:
-            _LOGGER.error(f'Cannot remove "%s" images. No model was found.', imgs)
+            _LOGGER.error('Cannot remove "%s" images. No model was found.', imgs)
 
             return
 
@@ -724,7 +720,7 @@ Please review your template and notetype combination."""),
             row = model.currentIndex().row()
             self._definitions.removeRow(row)
             self._removeImgFromDefinitionList(imgs)
-        except:
+        except BaseException:
             return
 
     def _removeImgFromDefinitionList(self, imgs: str) -> None:
@@ -1298,7 +1294,7 @@ Please review your template and notetype combination."""),
 
                 self._closeProgressBar(self._bulkMediaExportProgressWindow)
                 self._bulkMediaExportProgressWindow = None
-        except:
+        except BaseException:
             pass
 
     def bulkMediaExportCancelledByBrowserRefresh(self) -> None:

@@ -4,8 +4,6 @@ import typing
 from os.path import join
 from urllib.request import Request, urlopen
 
-from aqt import gui_hooks, mw
-
 from . import forvodl, miutils
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,7 +42,7 @@ def _download_audio(urls: list[tuple[str, str, str, str]], count: int) -> list[s
             )
             tags.append("[sound:" + filename + "]")
             success = True
-        except:
+        except BaseException:
             _LOGGER.exception('Unable to read "%s" url.', url)
 
             success = True
@@ -65,7 +63,7 @@ def _download_audio(urls: list[tuple[str, str, str, str]], count: int) -> list[s
                 file
             )
             tags.append("[sound:" + filename + "]")
-        except:
+        except BaseException:
             continue
 
     return tags

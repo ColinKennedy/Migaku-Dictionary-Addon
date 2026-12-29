@@ -1,7 +1,5 @@
 import typing
 
-from aqt import mw
-
 from . import miutils, typer
 
 _INSTANCE: typing.Optional[typer.Configuration] = None

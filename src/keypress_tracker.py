@@ -113,6 +113,6 @@ def release_key(keyList: list[str]) -> None:
 
     try:
         _CURRENTLY_PRESSED.remove(str(key))
-    except:
+    except BaseException:
         # TODO: @ColinKennedy - docstring / logging
         return

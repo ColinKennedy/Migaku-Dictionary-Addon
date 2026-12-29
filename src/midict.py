@@ -8,20 +8,15 @@ import datetime
 import functools
 import json
 import logging
-import ntpath
 import os
 import re
 import shutil
-import sys
 import time
 import typing
 from urllib import request as request_
 
-import aqt
-import requests
 from anki import notes as notes_
 from anki import utils
-from aqt import editor as editor_
 from aqt import gui_hooks, main, qt
 from aqt import reviewer as reviewer_
 from aqt import utils as aqt_utils
@@ -53,7 +48,7 @@ from . import (
 
 
 if typing.TYPE_CHECKING:
-    import Quartz  # type: ignore[import-not-found]
+    import Quartz  # type: ignore[import-not-found]  # noqa: F401
 
 
 _CURRENT_DIRECTORY = os.path.dirname(os.path.realpath(__file__))
@@ -706,7 +701,7 @@ class _MIDict(webview.AnkiWebView):
                 self._saveQImage(imgurl, filename)
                 rawPaths.append(fullpath)
                 imgs.append('<img src="' + filename + '">')
-            except:
+            except BaseException:
                 continue
 
         if imgs and self.addWindow:
@@ -809,7 +804,7 @@ class _MIDict(webview.AnkiWebView):
                     os.path.join(self._dictInt.mw.col.media.dir(), filename), "wb"
                 ).write(file)
                 tags.append("[sound:" + filename + "]")
-            except:
+            except BaseException:
                 continue
 
         return tags
@@ -832,7 +827,7 @@ class _MIDict(webview.AnkiWebView):
                     )
                     self._saveQImage(imgurl, filename)
                     urlsList.append('<img src="' + filename + '">')
-                except:
+                except BaseException:
                     continue
 
             if len(urlsList) > 0:
@@ -1268,7 +1263,7 @@ class ClipThread(qt.QObject):
                     shutil.copyfile(path, destpath)
                     return destpath, filename
             return None, None
-        except:
+        except BaseException:
             return None, None
 
     def _checkDict(self) -> bool:
@@ -1431,7 +1426,7 @@ class ClipThread(qt.QObject):
 
                         try:
                             clip = str(data.urls()[0].url())
-                        except:
+                        except BaseException:
                             return
 
                     if clip.startswith("file:///") and clip.endswith(".mp3"):
@@ -1444,7 +1439,7 @@ class ClipThread(qt.QObject):
                             temp, mp3 = self._moveAudioToTempFolder(path)
                             if temp and mp3:
                                 self.image.emit([temp, "[sound:" + mp3 + "]", mp3])
-                        except:
+                        except BaseException:
                             return
 
     def handlePageRefreshDuringBulkMediaImport(self) -> None:
@@ -1468,7 +1463,7 @@ class ClipThread(qt.QObject):
             self.search.emit(clipboard.text())
         else:
             raise RuntimeError(
-                f"Cannot search with the system clipboard. No clipboard was found."
+                "Cannot search with the system clipboard. No clipboard was found."
             )
 
     def run(self) -> None:
@@ -2166,7 +2161,7 @@ class DictInterface(qt.QWidget):
         try:
             with open(path, "r", encoding="utf-8") as histFile:
                 return [_validate_strings(item) for item in json.loads(histFile.read())]
-        except:
+        except BaseException:
             return []
 
     def _setupSearch(self) -> qt.QLineEdit:

@@ -8,7 +8,6 @@ import re
 import textwrap
 import typing
 
-import aqt
 import tornado.ioloop  # type: ignore[import-not-found,unused-ignore]
 import tornado.web  # type: ignore[import-not-found,unused-ignore]
 from anki import collection as collection_
@@ -114,7 +113,7 @@ class _ImportHandler(_MigakuHTTPHandler):
             path = os.path.join(tmpdir, f)
             try:
                 os.remove(path)
-            except:
+            except BaseException:
                 innerDirFiles = [df for df in os.listdir(path)]
                 for df in innerDirFiles:
                     innerPath = os.path.join(path, df)
@@ -422,7 +421,7 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
         noDupes: list[str] = []
         for field in fields:
             fieldName = self.getCleanedFieldName(field).strip()
-            if not fieldName in noDupes and fieldName not in [
+            if fieldName not in noDupes and fieldName not in [
                 "FrontSide",
                 "Tags",
                 "Subdeck",
@@ -469,7 +468,7 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
 
     def getCards(self, start: _PseudoNumber, incrementor: _PseudoNumber) -> str:
         cards = _getNextBatchOfCards(self.mw.col, start, incrementor)
-        bracketPattern = "\[[^]\n]*?\]"
+        bracketPattern = "\\[[^]\n]*?\\]"
         for card in cards:
             card[1] = re.sub(bracketPattern, "", card[1])
         return json.dumps(cards)

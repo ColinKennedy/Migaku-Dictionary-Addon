@@ -171,7 +171,7 @@ def _hook() -> None:
     aqt.addons.showInfo = _capture  # type: ignore[attr-defined]
 
 
-import aqt
+import aqt  # noqa: E402
 
 # NOTE: Don't collide with (or reuse) any Anki the developer already has open.
 aqt.AnkiApp.KEY = f"migaku-boot-test-{os.getpid()}"
