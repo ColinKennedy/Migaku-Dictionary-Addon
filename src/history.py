@@ -16,7 +16,6 @@ if typing.TYPE_CHECKING:
 
 
 class HistoryModel(qt.QAbstractTableModel):
-
     # TODO: @ColinKennedy fix the cyclic dependency (midict -> history -> midict.DictInterface) later
     def __init__(
         self,

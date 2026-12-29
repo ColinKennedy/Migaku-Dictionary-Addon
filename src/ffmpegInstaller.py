@@ -14,7 +14,6 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class FFMPEGInstaller:
-
     def __init__(self, mw: main.AnkiQt) -> None:
         super().__init__()
 

@@ -17,7 +17,6 @@ _T = typing.TypeVar("_T")
 
 
 class _NoAutoSelectLineEdit(qt.QLineEdit):
-
     # TODO: @ColinKennedy - Do I need return bool?
     def focusInEvent(self, e: typing.Optional[qt.QFocusEvent]) -> None:
         super().focusInEvent(e)
@@ -26,7 +25,6 @@ class _NoAutoSelectLineEdit(qt.QLineEdit):
 
 
 class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
-
     INITIAL_SIZE = (600, 400)
 
     def __init__(
@@ -65,7 +63,6 @@ class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
 
 
 class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
-
     def __init__(self, wizard: DictionaryWebInstallWizard) -> None:
         super(_ServerAskPage, self).__init__(wizard)
 
@@ -129,7 +126,6 @@ class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
 
 
 class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
-
     def __init__(self, wizard: DictionaryWebInstallWizard) -> None:
         super(_DictionarySelectPage, self).__init__(wizard)
 
@@ -286,7 +282,6 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
 
 
 class _DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
-
     def __init__(
         self,
         wizard: DictionaryWebInstallWizard,
@@ -488,7 +483,6 @@ class _DictionaryInstallPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWiza
 
 
 class _InstallThread(qt.QThread):
-
     progress_update = qt.pyqtSignal(int)
     log_update = qt.pyqtSignal(str)
 

@@ -9,7 +9,6 @@ T = typing.TypeVar("T", bound="MiWizard", covariant=True)
 
 # TODO: @ColinKennedy - What is all this? An abstract class without using ``abc``?
 class MiWizardPage(typing.Generic[T], qt.QWidget):
-
     def __init__(self, parent: typing.Optional[qt.QWidget] = None) -> None:
         super().__init__(parent)
 
@@ -51,7 +50,6 @@ class MiWizardPage(typing.Generic[T], qt.QWidget):
 
 
 class MiWizard(qt.QDialog):
-
     def __init__(self, parent: typing.Optional[qt.QWidget] = None) -> None:
         super(MiWizard, self).__init__(parent)
 

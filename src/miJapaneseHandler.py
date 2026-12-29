@@ -8,7 +8,6 @@ from . import japanese_fields, readings
 
 
 class miJHandler:
-
     def __init__(self, mw: main.AnkiQt) -> None:
         super().__init__()
 

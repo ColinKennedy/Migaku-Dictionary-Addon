@@ -266,7 +266,6 @@ class _GoogleSignals(qt.QObject):
 
 
 class Google(qt.QRunnable):
-
     # finished = qt.pyqtSignal()
 
     def __init__(self) -> None:
@@ -433,7 +432,6 @@ class Google(qt.QRunnable):
                 image_url_list = [js["ou"] for js in jsons]
 
                 if not len(image_url_list):
-
                     break
                 elif len(image_url_list) > maximum - total:
                     results += image_url_list[: maximum - total]

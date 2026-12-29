@@ -272,7 +272,6 @@ class TemplateEditor(qt.QDialog):
         self._noteType.addItems(noteTypes)
 
         if loadFields:
-
             fields = self._notesFields[noteTypes[0]]
             fields.sort()
             self._loadFieldsValues(fields)

@@ -11,7 +11,6 @@ _addon_path = os.path.dirname(__file__)
 
 
 class FreqConjWebWindow(qt.QDialog):
-
     class Mode(enum.Enum):
         Freq = (0,)
         Conj = (1,)

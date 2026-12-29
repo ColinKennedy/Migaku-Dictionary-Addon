@@ -838,7 +838,9 @@ def _window_loaded() -> None:
             parent.editor, target=migaku_search.getTarget(pName) or ""
         )
 
-    tagedit.TagEdit.focusInEvent = hooks.wrap(tagedit.TagEdit.focusInEvent, announceParent)  # type: ignore[method-assign]
+    tagedit.TagEdit.focusInEvent = hooks.wrap(
+        tagedit.TagEdit.focusInEvent, announceParent
+    )  # type: ignore[method-assign]
 
     for editor_class in editor_compat.editor_classes():
         editor_class.setupWeb = hooks.wrap(

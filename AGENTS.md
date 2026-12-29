@@ -22,10 +22,10 @@ Setup (once): `python -m pip install tox`
 
 | Task                      | Command                              |
 | ------------------------- | ------------------------------------ |
-| Check formatting (black)  | `tox -e check-black`                 |
+| Lint and check formatting | `tox -e check-ruff`                  |
 | Check import order        | `tox -e check-isort`                 |
 | Check dead code           | `tox -e check-deadcode`              |
-| Auto-format               | `tox -e black && tox -e isort`       |
+| Auto-format               | `tox -e format && tox -e isort`       |
 | Type-check, Anki 24.04    | `tox -e mypy-anki2404`               |
 | Type-check, Anki 26.09.4  | `tox -e mypy-anki2609`               |
 | Tests, Anki 24.04         | `tox -e test-anki2404`               |
@@ -33,7 +33,7 @@ Setup (once): `python -m pip install tox`
 | Everything CI runs        | `tox` (runs every env above)         |
 
 CI (`.github/workflows/`) runs on every pull request and on pushes to `master`:
-black, isort, mypy (`--strict`, once per Anki version above) and the tests
+ruff, isort, mypy (`--strict`, once per Anki version above) and the tests
 (once per Anki version above).
 
 Notes:

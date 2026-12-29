@@ -177,7 +177,6 @@ class _FlatDictionary:
 
 
 class DictionaryManagerWidget(qt.QWidget):
-
     def __init__(self, parent: typing.Optional[qt.QWidget] = None) -> None:
         super().__init__(parent)
 

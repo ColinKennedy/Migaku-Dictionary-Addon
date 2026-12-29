@@ -66,7 +66,6 @@ class _AddTypeGroup(typing.TypedDict):
 
 
 class _MIDict(webview.AnkiWebView):
-
     def __init__(
         self,
         dictInt: "DictInterface",
@@ -1249,7 +1248,6 @@ class _HoverButton(qt.QPushButton):
 
 
 class ClipThread(qt.QObject):
-
     sentence = qt.pyqtSignal(str)
     search = qt.pyqtSignal(str)
     colSearch = qt.pyqtSignal(str)
@@ -1563,7 +1561,6 @@ class ClipThread(qt.QObject):
 
 
 class DictInterface(qt.QWidget):
-
     def __init__(
         self,
         dictdb: dictdb_.DictDB,

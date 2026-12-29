@@ -47,7 +47,6 @@ def _getNextBatchOfCards(
 
 
 class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unused-ignore]
-
     def __init__(
         self,
         application: _MigakuHTTPServer,
@@ -101,7 +100,6 @@ class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unuse
 
 
 class _ImportHandler(_MigakuHTTPHandler):
-
     def get(self) -> None:
         self.finish("ImportHandler")
 
@@ -172,12 +170,14 @@ class _ImportHandler(_MigakuHTTPHandler):
             self.removeTempFiles()
 
             if not config.get("disableCondensed", False):
-                self.alert(textwrap.dedent(f"""\
+                self.alert(
+                    textwrap.dedent(f"""\
                         A Condensed Audio File has been generated.
 
-                        The file: "{filename or '<No filename found>'}"
+                        The file: "{filename or "<No filename found>"}"
                         has been created in dir: {mp3dir}
-                        """))
+                        """)
+                )
 
     def cleanFilename(self, filename: str) -> str:
         return re.sub(r"[\n:'\":/\|?*><!]", "", filename).strip()
@@ -382,7 +382,6 @@ class _ImportHandler(_MigakuHTTPHandler):
 
 
 class _LearningStatusHandler(_MigakuHTTPHandler):
-
     def get(self) -> None:
         self.finish("LearningStatusHandler")
 
@@ -509,7 +508,6 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
 
 
 class _SearchHandler(_MigakuHTTPHandler):
-
     def get(self) -> None:
         self.finish("SearchHandler")
 
@@ -527,7 +525,6 @@ class _SearchHandler(_MigakuHTTPHandler):
 
 
 class _MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ignore]
-
     PROTOCOL_VERSION = 2
 
     def __init__(self, thread: _MigakuServerThread, mw: main.AnkiQt) -> None:
@@ -579,7 +576,6 @@ class _MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ig
 
 
 class _MigakuServerThread(qt.QThread):
-
     alertUser = qt.pyqtSignal(str)
     exportingCondensed = qt.pyqtSignal()
     notExportingCondensed = qt.pyqtSignal()
