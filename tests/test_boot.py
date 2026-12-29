@@ -17,7 +17,10 @@ _SOURCE = _TESTS.parent / "src"
 
 
 class Boot(unittest.TestCase):
+    """Start a real Anki with the add-on installed."""
+
     def test_boots_without_startup_errors(self) -> None:
+        """Anki must start with the add-on loaded and report no errors."""
         with tempfile.TemporaryDirectory() as base:
             env = dict(
                 os.environ,

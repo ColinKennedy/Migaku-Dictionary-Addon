@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 #
 
+"""Search Google Images and build the HTML that shows the results."""
+
 import argparse
 import json
 import os
@@ -315,9 +317,12 @@ def _build_image_html(images: list[str]) -> str:
 
 
 class Google(qt.QRunnable):
+    """A background job that searches Google Images."""
+
     # finished = qt.pyqtSignal()
 
     def __init__(self) -> None:
+        """Prepare a search with default settings."""
         super().__init__()
 
         self._GOOGLE_SEARCH_URL = "https://www.google.com/search"
@@ -461,17 +466,21 @@ class Google(qt.QRunnable):
     def search(
         self, keyword: str, maximum: int, region: str = ""
     ) -> typing.Optional[list[str]]:
+        """Get image URLs for a keyword."""
         query = self._query_gen(keyword)
 
         return self._image_search(query, maximum, region)
 
     def setSearchRegion(self, region: str) -> None:
+        """Set the country whose Google results are used."""
         self.region = region
 
     def setSafeSearch(self, safe: bool) -> None:
+        """Turn Google's safe search on or off."""
         self._safeSearch = safe
 
     def setTermIdName(self, term: str, idName: str) -> None:
+        """Set the word to search for and the ID its results belong to."""
         self._term = term
 
 
@@ -502,6 +511,7 @@ def _parse_arguments() -> argparse.Namespace:
 
 
 def search(target: str, number: int) -> list[str]:
+    """Download images for a target given on the command line."""
     args = _parse_arguments()
 
     data_dir = "./data"

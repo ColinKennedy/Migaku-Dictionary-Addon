@@ -1,3 +1,5 @@
+"""Types shared across the add-on."""
+
 from __future__ import annotations
 
 import typing
@@ -43,6 +45,8 @@ class _GenerationPreferences(typing.TypedDict):
 
 
 class Card(typing.TypedDict):
+    """A card sent by the browser extension."""
+
     # unknowns: list[str]
     audio: str
     bulk: bool
@@ -55,6 +59,8 @@ class Card(typing.TypedDict):
 
 # TODO: @ColinKennedy - Probably the Literal[False] is should be `| None`
 class Configuration(typing.TypedDict):
+    """The add-on's saved settings, as described in ``config.json``."""
+
     autoAddCards: bool
     autoAddDefinitions: bool
     autoDefinitionSettings: typing.Optional[list[DefinitionSetting]]
@@ -105,23 +111,31 @@ class Configuration(typing.TypedDict):
 
 
 class Conjugation(typing.TypedDict):
+    """One rule that turns an inflected ending back into dictionary forms."""
+
     dict: str
     inflected: str
     prefix: str
 
 
 class DefinitionSetting(typing.TypedDict):
+    """A dictionary to add definitions from automatically, and how many."""
+
     name: str
     limit: int
 
 
 class Dictionary(typing.NamedTuple):
+    """A dictionary's position in a group."""
+
     dictionary_index: int
     order: int
     text: str
 
 
 class DictionaryConfiguration(typing.TypedDict):
+    """Where to put definitions from one dictionary."""
+
     dictName: str
     field: str
     limit: int
@@ -129,11 +143,15 @@ class DictionaryConfiguration(typing.TypedDict):
 
 
 class DictionaryLanguagePair(typing.TypedDict):
+    """A dictionary's table name and its language."""
+
     dict: str
     lang: str  # TODO: @ColinKennedy this type may not be right
 
 
 class DictionaryGroup2(typing.TypedDict):
+    """A dictionary group resolved to its existing dictionaries."""
+
     # TODO: @ColinKennedy - I think bool is actually str. Test that later.
     customFont: bool
     dictionaries: list[DictionaryLanguagePair]
@@ -141,6 +159,8 @@ class DictionaryGroup2(typing.TypedDict):
 
 
 class DictionaryGroup(typing.TypedDict):
+    """A dictionary group as saved in the configuration."""
+
     # TODO: @ColinKennedy - I think bool is actually str. Test that later.
     customFont: bool
     dictionaries: list[str]
@@ -148,6 +168,8 @@ class DictionaryGroup(typing.TypedDict):
 
 
 class DictionaryResult(typing.TypedDict):
+    """One entry found in a dictionary."""
+
     # TODO: @ColinKennedy - Check the types here, later
     term: str
     altterm: str
@@ -162,6 +184,8 @@ class DictionaryResult(typing.TypedDict):
 # TODO: @ColinKennedy - Rename this classes later
 # TODO: @ColinKennedy - DictionaryFrequencyResult might actually be DictionaryResult
 class DictionaryFrequencyResult(typing.TypedDict):
+    """A dictionary entry along with its frequency ranking."""
+
     term: str
     altterm: str
     pronunciation: str
@@ -174,6 +198,8 @@ class DictionaryFrequencyResult(typing.TypedDict):
 
 
 class DictionaryLanguageIndex(typing.TypedDict):
+    """A language offered by a dictionary server, with its dictionaries."""
+
     # TODO: @ColinKennedy - Check if these key / values work
     name_en: str
     name_native: str
@@ -185,11 +211,15 @@ class DictionaryLanguageIndex(typing.TypedDict):
 
 
 class DictionaryLanguageIndex2Pack(typing.TypedDict):
+    """The dictionary server's index of languages."""
+
     # TODO: @ColinKennedy - Check if these key / values work
     languages: typing.Optional[typing.Sequence[DictionaryLanguageIndex2Index]]
 
 
 class DictionaryLanguageIndex2Index(typing.TypedDict):
+    """The data files that a server offers for one language."""
+
     # TODO: @ColinKennedy - Can we merge this class with `DictionaryLanguageIndex`
     code: str
     dictionaries: typing.Sequence[IndexDictionary]
@@ -200,6 +230,8 @@ class DictionaryLanguageIndex2Index(typing.TypedDict):
 
 
 class ExportTemplate(typing.TypedDict):
+    """Which note fields each part of an exported card goes into."""
+
     audio: str
     image: str
     secondary: typing.Optional[str]
@@ -219,12 +251,15 @@ class ExportTemplate(typing.TypedDict):
 
 
 class IndexDictionary(typing.TypedDict):
+    """A dictionary listed in a server's index."""
+
     name: str
     description: str
     url: str
 
 
 def check_t(item: typing.Optional[T]) -> T:
+    """Return the item, raising if it is ``None``."""
     if item is None:
         raise RuntimeError("Item was not defined as expected.")
 

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+"""The dialog that creates and edits dictionary groups."""
+
 import ntpath
 import operator
 import os
@@ -28,6 +30,8 @@ def _get_horizontal_header(dictionaries: qt.QTableWidget) -> qt.QHeaderView:
 
 
 class DictGroupEditor(qt.QDialog):
+    """Choose which dictionaries a group searches, in which order and with which font."""
+
     def __init__(
         self,
         mw: main.AnkiQt,
@@ -37,6 +41,7 @@ class DictGroupEditor(qt.QDialog):
         group: typing.Optional[typer.DictionaryGroup] = None,
         groupName: str = "",
     ):
+        """Build the dialog, optionally filled in with an existing group."""
         super().__init__(parent, qt.Qt.WindowType.Window)
 
         dictionaries = dictionaries or []
@@ -547,6 +552,7 @@ class DictGroupEditor(qt.QDialog):
         return fontLayoutH1
 
     def clearGroupEditor(self, new: bool = False) -> None:
+        """Reset every widget, ready for a new or a different group."""
         self._groupName.clear()
         self._groupName.setEnabled(True)
         self.setWindowTitle("Add Dictionary Group")

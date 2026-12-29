@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 #
 
+"""Small message box helpers."""
+
 import typing
 from os.path import dirname, join
 
@@ -20,7 +22,6 @@ def _verify(item: typing.Optional[_T]) -> _T:
 
 def get_main_window() -> main.AnkiQt:
     """Get the Anki main window, which is None until Anki finishes starting."""
-
     return _verify(aqt.mw)
 
 
@@ -30,6 +31,7 @@ def miInfo(
     level: str = "msg",
     day: bool = True,
 ) -> int:
+    """Show a message box with an OK button."""
     if level == "wrn":
         title = "Migaku Dictionary Warning"
     elif level == "not":
@@ -83,6 +85,7 @@ def miAsk(
     day: bool = True,
     customText: typing.Sequence[str] = "",
 ) -> bool:
+    """Ask the user a yes or no question."""
     msg = qt.QMessageBox(parent)
     msg.setWindowTitle("Migaku Dictionary")
     msg.setText(text)

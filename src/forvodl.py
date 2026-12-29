@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 #
+"""Find and download pronunciation audio from Forvo."""
+
 import base64
 import json
 import re
@@ -123,10 +125,13 @@ def _find_server_host(results: str) -> re.Match[str]:
 
 
 class Forvo(qt.QRunnable):
+    """A background job that searches Forvo for a word's pronunciations."""
+
     resultsFound = qt.pyqtSignal(list)
     noResults = qt.pyqtSignal(str)
 
     def __init__(self, language: str) -> None:
+        """Prepare searches in one language."""
         super().__init__()
 
         self._selLang = language
@@ -197,6 +202,7 @@ class Forvo(qt.QRunnable):
         return urls
 
     def setTermIdName(self, term: str, idName: str) -> None:
+        """Set the word to search for and the ID its results belong to."""
         self.idName = idName
 
     def search(
@@ -204,6 +210,7 @@ class Forvo(qt.QRunnable):
         term: str,
         lang: typing.Union[str, typing.Literal[False]] = False,
     ) -> list[tuple[str, str, str, str]]:
+        """Search Forvo for a word and return the audio links."""
         if lang and self._selLang != lang:
             self._selLang = lang
             self._langShortCut = _languages[self._selLang]

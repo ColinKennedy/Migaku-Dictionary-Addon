@@ -8,6 +8,8 @@ from . import _support
 
 
 class Smoke(unittest.TestCase):
+    """Check that the add-on can be imported."""
+
     def test_addon_imports(self) -> None:
         """The add-on's ``__init__`` (and every module it pulls in) must import.
 
@@ -26,6 +28,7 @@ class Smoke(unittest.TestCase):
         self.assertTrue(hasattr(queue, "Queue"))
 
     def test_message_configuration_uses_anki_addon_manager(self) -> None:
+        """The message settings must be read through Anki's add-on manager."""
         addon = _support.load_addon()
         message = importlib.import_module(addon.__name__ + ".migakuMessage")
         manager = mock.Mock(spec_set=["getConfig"])

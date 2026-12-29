@@ -52,13 +52,17 @@ class _Modules(unittest.TestCase):
 
 
 class Merge(_Modules):
+    """Check how new text is merged into a note field."""
+
     def setUp(self) -> None:
+        """Name the add types for the tests."""
         super().setUp()
         self.ADD = self.field_merge.AddType.ADD
         self.NO = self.field_merge.AddType.NO
         self.OVERWRITE = self.field_merge.AddType.OVERWRITE
 
     def test_parse(self) -> None:
+        """Saved add type names must map to their enum values."""
         parse = self.field_merge.AddType.parse
 
         self.assertIs(self.ADD, parse("add"))
@@ -68,9 +72,11 @@ class Merge(_Modules):
         self.assertIsNone(parse("bogus"))
 
     def test_unknown_type_overwrites(self) -> None:
+        """An unknown add type must overwrite the field."""
         self.assertEqual("new", self.field_merge.merge("old", "new", None))
 
     def test_add_to_blank_field_has_no_leading_newlines(self) -> None:
+        """Adding to a blank field must not add separators."""
         for blank in ("", " ", "<br>", "<br/>", "&nbsp;", "<br><br>", " \n<br> "):
             with self.subTest(blank=blank):
                 self.assertEqual(
@@ -81,19 +87,23 @@ class Merge(_Modules):
                 )
 
     def test_add_to_existing_text_uses_two_newlines(self) -> None:
+        """Adding to existing text must separate the two with a blank line."""
         self.assertEqual(
             "first<br><br>second",
             self.field_merge.merge("first", "second", self.ADD),
         )
 
     def test_overwrite(self) -> None:
+        """Overwriting must replace the field."""
         self.assertEqual("new", self.field_merge.merge("old", "new", self.OVERWRITE))
 
     def test_no_only_fills_blank_fields(self) -> None:
+        """``If empty`` must leave filled fields alone."""
         self.assertEqual("old", self.field_merge.merge("old", "new", self.NO))
         self.assertEqual("new", self.field_merge.merge("<br>", "new", self.NO))
 
     def test_blank_field_never_gets_leading_newlines_in_any_mode(self) -> None:
+        """No add type may leave line breaks before text in a blank field."""
         for add_type in (self.ADD, self.NO, self.OVERWRITE, None):
             for blank in ("", "<br>", "&nbsp;"):
                 for prefix in ("", "<br><br>", "<br>", " \n<br/>&nbsp;"):
@@ -106,15 +116,18 @@ class Merge(_Modules):
                         )
 
     def test_add_does_not_double_the_separator(self) -> None:
+        """A leading separator in the new text must not be doubled."""
         self.assertEqual(
             "first<br><br>second",
             self.field_merge.merge("first", "<br><br>second", self.ADD),
         )
 
     def test_add_nothing_keeps_the_field(self) -> None:
+        """Adding blank text must leave the field unchanged."""
         self.assertEqual("first", self.field_merge.merge("first", "<br>", self.ADD))
 
     def test_join_skips_blank_parts(self) -> None:
+        """Joining must skip blank parts."""
         self.assertEqual(
             "one<br><br>two",
             self.field_merge.join(["", "<br>one", "<br><br>", "two", "&nbsp;"]),
@@ -122,6 +135,7 @@ class Merge(_Modules):
         self.assertEqual("", self.field_merge.join(["", "<br>"]))
 
     def test_export_labels(self) -> None:
+        """The labels in the export dialog must map to add types."""
         parse = self.field_merge.AddType.from_export_label
 
         self.assertIs(self.ADD, parse("Add"))
@@ -131,18 +145,23 @@ class Merge(_Modules):
 
 
 class JapaneseFields(_Modules):
+    """Check which note fields are detected as Japanese."""
+
     def test_wrapped_fields_are_japanese(self) -> None:
+        """Fields wrapped as Japanese in a template must be detected."""
         found = self.japanese_fields.get_japanese_fields(object(), _MIA_NOTE_TYPE)
 
         self.assertEqual({"Expression", "J-J Meaning"}, found)
 
     def test_english_and_plain_fields_are_not_japanese(self) -> None:
+        """Unwrapped fields must not be detected."""
         found = self.japanese_fields.get_japanese_fields(object(), _MIA_NOTE_TYPE)
 
         self.assertNotIn("J-E Meaning", found)
         self.assertNotIn("Examples", found)
 
     def test_wrapping_a_field_makes_it_japanese(self) -> None:
+        """Wrapping a field in a template must make it detected."""
         note_type = dict(_MIA_NOTE_TYPE)
         note_type["tmpls"] = [
             {
@@ -156,6 +175,7 @@ class JapaneseFields(_Modules):
         self.assertEqual({"Examples"}, found)
 
     def test_migaku_registration_wins_when_installed(self) -> None:
+        """Migaku's own field registration must take priority."""
         main_window = mock.Mock()
         main_window.CSSJSHandler.getWrapperDict.return_value = (
             {"MIA Japanese Vocabulary J-J": [("x", "Examples")]},
@@ -168,6 +188,8 @@ class JapaneseFields(_Modules):
 
 
 class AttemptFieldGenerate(_Modules):
+    """Check the readings added to fields as definitions are sent."""
+
     def _handler(self) -> object:
         return self.handler_module.miJHandler(mock.Mock(spec=[]))
 
@@ -178,6 +200,7 @@ class AttemptFieldGenerate(_Modules):
         return note
 
     def test_japanese_field_gets_readings(self) -> None:
+        """A Japanese field must get readings."""
         with mock.patch.object(
             self.readings, "generate_migaku_syntax", return_value="髪型[かみがた;h]"
         ) as generate:
@@ -189,6 +212,7 @@ class AttemptFieldGenerate(_Modules):
         generate.assert_called_once_with("髪型")
 
     def test_english_field_is_left_alone(self) -> None:
+        """A field that is not Japanese must be left alone."""
         with mock.patch.object(self.readings, "generate_migaku_syntax") as generate:
             result = self._handler().attemptFieldGenerate(  # type: ignore[attr-defined]
                 "hair style", "J-E Meaning", "MIA Japanese Vocabulary J-J", self._note()
@@ -198,6 +222,7 @@ class AttemptFieldGenerate(_Modules):
         generate.assert_not_called()
 
     def test_keeps_text_if_readings_are_unavailable(self) -> None:
+        """The text must be kept when no readings are available."""
         with mock.patch.object(
             self.readings, "generate_migaku_syntax", return_value=None
         ):
@@ -209,7 +234,10 @@ class AttemptFieldGenerate(_Modules):
 
 
 class Readings(_Modules):
+    """Check the bridge to the Japanese readings add-on."""
+
     def test_missing_addon_returns_none(self) -> None:
+        """Without the add-on, no readings must be produced."""
         with mock.patch.dict(sys.modules):
             for name in [n for n in sys.modules if n.endswith(".ankilib.global_vars")]:
                 del sys.modules[name]
@@ -218,6 +246,7 @@ class Readings(_Modules):
             self.assertIsNone(self.readings.generate_migaku_syntax("髪型"))
 
     def test_uses_the_readings_addon_converter(self) -> None:
+        """The add-on's own converter must be used on each line."""
         # wanna-split: ignore[WS201]
         package = "fake_readings_addon"
         modules = {

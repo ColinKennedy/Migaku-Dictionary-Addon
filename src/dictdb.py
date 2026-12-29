@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+"""Store and search the imported dictionaries in an SQLite database."""
+
 from __future__ import annotations
 
 import json
@@ -35,7 +37,10 @@ class _DictionaryResultTuple(typing.NamedTuple):
 
 @typing.final
 class DictDB:
+    """The connection to the add-on's dictionary database."""
+
     def __init__(self) -> None:
+        """Open the database in the add-on's ``user_files`` folder."""
         super().__init__()
 
         directory = os.path.join(
@@ -258,9 +263,11 @@ class DictDB:
         }
 
     def closeConnection(self) -> None:
+        """Close the database cursor."""
         self._c.close()
 
     def getLangId(self, lang: str) -> typing.Optional[int]:
+        """Get the ID of a language, or ``None`` if it is not in the database."""
         self._c.execute("SELECT id FROM langnames WHERE langname = ?;", (lang,))
 
         row = self._c.fetchone()
@@ -274,6 +281,7 @@ class DictDB:
         return lid
 
     def deleteDict(self, d: str) -> None:
+        """Delete a dictionary and its table."""
         self._dropTables(d)
         d_clean = self.cleanDictName(d)
         self._c.execute("DELETE FROM dictnames WHERE dictname = ?;", (d_clean,))
@@ -281,6 +289,7 @@ class DictDB:
         self._c.execute("VACUUM;")
 
     def addDict(self, dictname: str, lang: str, termHeader: str) -> None:
+        """Register a new dictionary of a language and create its table."""
         lid = self.getLangId(lang)
         self._c.execute(
             'INSERT INTO dictnames (dictname, lid, fields, addtype, termHeader, duplicateHeader) VALUES (?, ?, "[]", "add", ?, 0);',
@@ -290,18 +299,21 @@ class DictDB:
         self.commitChanges()
 
     def deleteLanguage(self, langname: str) -> None:
+        """Delete a language together with all of its dictionaries."""
         self._dropTables("l" + str(self.getLangId(langname)) + "name%")
         self._c.execute("DELETE FROM langnames WHERE langname = ?;", (langname,))
         self.commitChanges()
         self._c.execute("VACUUM;")
 
     def addLanguages(self, list: typing.Iterable[str]) -> None:
+        """Add new languages."""
         for language in list:
             self._c.execute("INSERT INTO langnames (langname) VALUES (?);", (language,))
 
         self.commitChanges()
 
     def hasDbLangs(self) -> bool:
+        """Check whether the language table can be read."""
         try:
             self._c.execute("SELECT langname FROM langnames;")
         except sqlite3.OperationalError:
@@ -315,6 +327,7 @@ class DictDB:
         return True
 
     def getCurrentDbLangs(self) -> list[str]:
+        """Get the names of every language in the database."""
         self._c.execute("SELECT langname FROM langnames;")
 
         # TODO: @ColinKennedy add a better try / except or remove it
@@ -331,6 +344,7 @@ class DictDB:
         return langs
 
     def getUserGroups(self, dicts: list[str]) -> list[typer.DictionaryLanguagePair]:
+        """Pair each named dictionary that still exists with its language."""
         currentDicts = self._getDictToTable()
         foundDicts: list[typer.DictionaryLanguagePair] = []
 
@@ -346,6 +360,7 @@ class DictDB:
         return foundDicts
 
     def getAllDicts(self) -> list[str]:
+        """Get the display names of every dictionary."""
         self._c.execute("SELECT dictname, lid FROM dictnames;")
         dicts: list[str] = []
 
@@ -360,6 +375,7 @@ class DictDB:
         return dicts
 
     def getAllDictsWithLang(self) -> list[typer.DictionaryLanguagePair]:
+        """Get every dictionary along with its language."""
         self._c.execute(
             "SELECT dictname, lid, langname FROM dictnames INNER JOIN langnames ON langnames.id = dictnames.lid;"
         )
@@ -376,6 +392,7 @@ class DictDB:
         return dicts
 
     def getDefaultGroups(self) -> dict[str, list[typer.DictionaryLanguagePair]]:
+        """Build one default dictionary group per language."""
         langs = self.getCurrentDbLangs()
         dictsByLang: dict[str, list[typer.DictionaryLanguagePair]] = {}
 
@@ -403,6 +420,7 @@ class DictDB:
         return dictionaries
 
     def cleanDictName(self, name: str) -> str:
+        """Strip the internal ``l<id>name`` prefix from a dictionary table name."""
         return re.sub(r"l\d+name", "", name)
 
     def searchTerm(
@@ -415,6 +433,7 @@ class DictDB:
         dictLimit: str,
         maxDefs: int,
     ) -> tuple[DictSearchResults, set[str]]:
+        """Search a dictionary group for a term, trying its deconjugations too."""
         alreadyConjTyped: dict[str, list[str]] = {}
         results: dict[str, list[typer.DictionaryResult]] = {}
         group = selectedGroup["dictionaries"]
@@ -514,6 +533,7 @@ class DictDB:
         limit: str,
         rN: str,
     ) -> tuple[list[typer.DictionaryResult], int, str]:
+        """Look up definitions of a term for a mass definition export."""
         result = self._get_required_duplicate_setting(rN)
 
         duplicateHeader, termHeader = result
@@ -545,6 +565,7 @@ class DictDB:
     def importToDict(
         self, dictName: str, dictionaryData: typing.Iterable[list[str]]
     ) -> None:
+        """Insert entries into a dictionary's table."""
         self._c.executemany(
             "INSERT INTO "
             + dictName
@@ -553,18 +574,21 @@ class DictDB:
         )
 
     def setFieldsSetting(self, name: str, fields: str) -> None:
+        """Save which note fields a dictionary exports into."""
         self._c.execute(
             "UPDATE dictnames SET fields = ? WHERE dictname=?", (fields, name)
         )
         self.commitChanges()
 
     def setAddType(self, name: str, addType: str) -> None:
+        """Save how a dictionary's definitions are added to a field."""
         self._c.execute(
             "UPDATE dictnames SET addtype = ? WHERE dictname=?", (addType, name)
         )
         self.commitChanges()
 
     def getFieldsSetting(self, name: str) -> typing.Optional[list[str]]:
+        """Get the note fields a dictionary exports into."""
         self._c.execute("SELECT fields FROM dictnames WHERE dictname=?", (name,))
 
         # TODO: Remove try/except
@@ -578,6 +602,7 @@ class DictDB:
     def getAddTypeAndFields(
         self, dictName: str
     ) -> typing.Optional[tuple[list[str], str]]:
+        """Get a dictionary's export fields and add type."""
         self._c.execute(
             "SELECT fields, addtype FROM dictnames WHERE dictname=?", (dictName,)
         )
@@ -591,6 +616,7 @@ class DictDB:
             return None
 
     def getDupHeaders(self) -> typing.Optional[dict[str, int]]:
+        """Get the duplicate header setting of every dictionary."""
         # TODO: @ColinKennedy - the dict value might be int or bool. Not sure.
         self._c.execute("SELECT dictname, duplicateHeader FROM dictnames")
 
@@ -610,6 +636,7 @@ class DictDB:
         return None
 
     def setDupHeader(self, duplicateHeader: str, name: str) -> None:
+        """Save the duplicate header setting of a dictionary."""
         self._c.execute(
             "UPDATE dictnames SET duplicateHeader = ? WHERE dictname=?",
             (duplicateHeader, name),
@@ -617,6 +644,7 @@ class DictDB:
         self.commitChanges()
 
     def getTermHeaders(self) -> typing.Optional[dict[str, _DictionaryHeader]]:
+        """Get the definition header layout of every dictionary."""
         self._c.execute("SELECT dictname, termHeader FROM dictnames")
 
         # TODO: Remove try/except
@@ -645,6 +673,7 @@ class DictDB:
         return results
 
     def getAddType(self, name: str) -> typing.Optional[typer.AddType]:
+        """Get how a dictionary's definitions are added to a field."""
         self._c.execute("SELECT addtype FROM dictnames WHERE dictname=?", (name,))
 
         # TODO: Remove try/except
@@ -656,6 +685,7 @@ class DictDB:
             return None
 
     def getDictTermHeader(self, dictname: str) -> str:
+        """Get the definition header layout of one dictionary."""
         self._c.execute(
             "SELECT termHeader FROM dictnames WHERE dictname=?", (dictname,)
         )
@@ -663,6 +693,7 @@ class DictDB:
         return typing.cast(str, self._c.fetchone()[0])
 
     def setDictTermHeader(self, dictname: str, termheader: str) -> None:
+        """Save the definition header layout of a dictionary."""
         self._c.execute(
             "UPDATE dictnames SET termHeader = ? WHERE dictname=?",
             (termheader, dictname),
@@ -670,10 +701,12 @@ class DictDB:
         self.commitChanges()
 
     def commitChanges(self) -> None:
+        """Commit the pending database changes."""
         self._conn.commit()
 
 
 def get() -> DictDB:
+    """Get the shared database, raising if it was not initialized."""
     if _INSTANCE:
         return _INSTANCE
 
@@ -681,12 +714,14 @@ def get() -> DictDB:
 
 
 def clear() -> None:
+    """Forget the shared database."""
     global _INSTANCE
 
     _INSTANCE = None
 
 
 def initialize(database: DictDB) -> None:
+    """Set the shared database."""
     global _INSTANCE
 
     _INSTANCE = database

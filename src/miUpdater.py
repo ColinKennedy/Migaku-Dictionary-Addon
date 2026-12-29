@@ -1,3 +1,5 @@
+"""Restart the dictionary database around add-on updates."""
+
 import time
 import typing
 

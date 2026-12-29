@@ -1,3 +1,5 @@
+"""Download a word's Forvo audio into Anki's media folder."""
+
 import logging
 import time
 import typing
@@ -75,6 +77,7 @@ def _download_audio(urls: list[tuple[str, str, str, str]], count: int) -> list[s
 
 
 def export_audio(term: str, count: int, lang: str) -> str:
+    """Download up to ``count`` pronunciations of a term."""
     global _INSTANCE
 
     if not _INSTANCE:

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 #
 
+"""The dictionary window and the global hotkeys that open it."""
+
 from __future__ import annotations
 
 import codecs
@@ -1314,6 +1316,8 @@ def _get_mime_data(clipboard: qt.QClipboard) -> qt.QMimeData:
 
 
 class ClipThread(qt.QObject):
+    """Watch for global hotkeys and turn them into signals."""
+
     sentence = qt.pyqtSignal(str)
     search = qt.pyqtSignal(str)
     colSearch = qt.pyqtSignal(str)
@@ -1329,6 +1333,7 @@ class ClipThread(qt.QObject):
     pageRefreshDuringBulkMediaImport = qt.pyqtSignal()
 
     def __init__(self, mw: main.AnkiQt, path: str) -> None:
+        """Set up the keyboard listener for this platform."""
         if utils.is_mac:
             import Quartz
 
@@ -1458,24 +1463,29 @@ class ClipThread(qt.QObject):
         subprocess.call([ffmpeg, "-i", source, path])
 
     def getConfig(self) -> typer.Configuration:
+        """Get the add-on's configuration."""
         return typing.cast(
             typer.Configuration,
             self.mw.addonManager.getConfig(__name__),
         )
 
     def attemptAddCard(self) -> None:
+        """Request that a card is added from the card exporter."""
         self.add.emit("add")
 
     def handleBulkTextExport(self, cards: list[typer.Card]) -> None:
+        """Forward a bulk text export from the browser extension."""
         self.bulkTextExport.emit(cards)
 
     def handleColSearch(self) -> None:
+        """Search the card collection for the clipboard text."""
         if clipboard := self.mw.app.clipboard():
             self.colSearch.emit(clipboard.text())
         else:
             raise RuntimeError("Cannot search columns. No clipboard was found.")
 
     def handleExtensionCardExport(self, card: typer.Card) -> None:
+        """Forward a card sent by the browser extension to the card exporter."""
         config = self.getConfig()
         audioFileName = card["audio"]
         imageFileName = card["image"]
@@ -1515,9 +1525,11 @@ class ClipThread(qt.QObject):
             self.extensionCardExport.emit(card)
 
     def handleExtensionSearch(self, terms: list[str]) -> None:
+        """Search for the terms sent by the browser extension."""
         self.searchFromExtension.emit(terms)
 
     def handleImageExport(self) -> None:
+        """Send a copied image or audio file to the card exporter."""
         # TODO: @ColinKennedy - Invert this if statement later
         if self._checkDict():
             clipboard = self._get_clipboard()
@@ -1589,9 +1601,11 @@ class ClipThread(qt.QObject):
         return clipboard
 
     def handlePageRefreshDuringBulkMediaImport(self) -> None:
+        """Signal that the browser page was refreshed during a bulk import."""
         self.pageRefreshDuringBulkMediaImport.emit()
 
     def handleSentenceExport(self) -> None:
+        """Send the clipboard text to the card exporter as its sentence."""
         if not self._checkDict():
             _LOGGER.info("Cannot export sentence. No visible dictionary.")
 
@@ -1605,6 +1619,7 @@ class ClipThread(qt.QObject):
         self.sentence.emit(clipboard.text())
 
     def handleSystemSearch(self) -> None:
+        """Search the dictionary for the clipboard text."""
         if clipboard := self.mw.app.clipboard():
             self.search.emit(clipboard.text())
         else:
@@ -1613,6 +1628,7 @@ class ClipThread(qt.QObject):
             )
 
     def run(self) -> None:
+        """Start listening for global hotkeys."""
         if utils.is_win:
             self.listener = self.keyboard.Listener(
                 on_press=self._on_press, on_release=self._on_release, suppress=True
@@ -1632,6 +1648,8 @@ class ClipThread(qt.QObject):
 
 
 class DictInterface(qt.QWidget):
+    """The main dictionary window."""
+
     def __init__(
         self,
         dictdb: dictdb_.DictDB,
@@ -1641,6 +1659,7 @@ class DictInterface(qt.QWidget):
         parent: typing.Optional[qt.QWidget] = None,
         terms: typing.Optional[list[str]] = None,
     ):
+        """Build the dictionary window and run any initial search."""
         super().__init__(parent)
         self.db = dictdb
         self.alwaysOnTop = False
@@ -2407,6 +2426,7 @@ class DictInterface(qt.QWidget):
             """
 
     def getMacComboStyle(self) -> str:
+        """Get the combo box stylesheet for day mode on macOS."""
         return (
             """
 QComboBox {color: black; border-radius: 3px; border: 1px solid black;}
@@ -2493,6 +2513,7 @@ QScrollBar:vertical {
         )
 
     def getMacTableStyle(self) -> str:
+        """Get the table stylesheet for day mode on macOS."""
         return """
         QAbstractItemView{color:black;}
 
@@ -2510,6 +2531,7 @@ QScrollBar:vertical {
         """
 
     def getComboStyle(self) -> str:
+        """Get the combo box stylesheet for night mode."""
         return (
             """
 QComboBox {color: white; border-radius: 3px; border: 1px solid gray;}
@@ -2588,12 +2610,14 @@ QScrollBar:vertical {
         )
 
     def getConfig(self) -> typer.Configuration:
+        """Get the add-on's configuration."""
         return typing.cast(
             typer.Configuration,
             self.mw.addonManager.getConfig(__name__),
         )
 
     def getTableStyle(self) -> str:
+        """Get the table stylesheet for night mode."""
         return """
         QAbstractItemView{color:white;}
 
@@ -2619,6 +2643,7 @@ QScrollBar:vertical {
         """
 
     def getMacNightComboStyle(self) -> str:
+        """Get the combo box stylesheet for night mode on macOS."""
         return (
             """
 QComboBox {color: white; border-radius: 3px; border: 1px solid gray;}
@@ -2702,6 +2727,7 @@ QScrollBar:vertical {
         )
 
     def ensureVisible(self) -> None:
+        """Show the window, restore it and bring it to the front."""
         if not self.isVisible():
             self.show()
 
@@ -2712,6 +2738,7 @@ QScrollBar:vertical {
         self.activateWindow()
 
     def initSearch(self, term: typing.Optional[str] = None) -> None:
+        """Search for a term in the selected dictionary group."""
         self.ensureVisible()
         selectedGroup = self._getSelectedDictGroup()
 
@@ -2731,6 +2758,7 @@ QScrollBar:vertical {
         self.search.setFocus()
 
     def resetConfiguration(self, terms: list[str]) -> None:
+        """Reload the window after settings change, then search the given terms."""
         terms = self._refineToValidSearchTerms(terms)
         willSearch = False
 
@@ -2788,12 +2816,14 @@ QScrollBar:vertical {
             self._setAlwaysOnTop()
 
     def saveHistory(self) -> None:
+        """Write the search history to Anki's media folder."""
         path = os.path.join(self.mw.col.media.dir(), "_searchHistory.json")
 
         with codecs.open(path, "w", "utf-8") as outfile:
             json.dump(self.historyModel.history, outfile, ensure_ascii=False)
 
     def saveSizeAndPos(self) -> None:
+        """Remember the window's size and position."""
         posSize = self._get_window_geometry()
         self.writeConfig("dictSizePos", posSize)
 
@@ -2810,9 +2840,11 @@ QScrollBar:vertical {
         return posSize
 
     def updateAddType(self, dictName: str, addType: str) -> None:
+        """Save how a dictionary's definitions are added to a field."""
         self.db.setAddType(dictName, addType)
 
     def updateFieldsSetting(self, dictName: str, fields: list[str]) -> None:
+        """Save which note fields a dictionary exports into."""
         self.db.setFieldsSetting(dictName, json.dumps(fields, ensure_ascii=False))
 
     @typing.overload
@@ -2897,6 +2929,7 @@ QScrollBar:vertical {
     ) -> None: ...
 
     def writeConfig(self, attribute: str, value: object) -> None:
+        """Set one configuration value and save it."""
         if attribute == "exporterSizePos":
             value = list(typing.cast(typing.Iterable[object], value))
 
@@ -2910,10 +2943,12 @@ QScrollBar:vertical {
 
     # TODO: @ColinKennedy - return bool?
     def closeEvent(self, event: typing.Optional[qt.QCloseEvent]) -> None:
+        """Hide the window instead of closing it."""
         self.hide()
 
     # TODO: @ColinKennedy - return bool?
     def hideEvent(self, event: typing.Optional[qt.QHideEvent]) -> None:
+        """Save the window's geometry when it is hidden."""
         self.saveSizeAndPos()
 
         if event:
@@ -3007,6 +3042,7 @@ def _verify(item: typing.Optional[_T]) -> _T:
 
 
 def dictionaryInit(terms: typing.Union[list[str], str, None] = None) -> None:
+    """Open the dictionary window, or toggle it, and search any given terms."""
     # TODO: @ColinKennedy - Remove the cyclic dependency later
     from . import migaku_dictionary
 
@@ -3037,6 +3073,7 @@ def dictionaryInit(terms: typing.Union[list[str], str, None] = None) -> None:
 
 
 def showAfterGlobalSearch() -> None:
+    """Bring the dictionary to the front after a global hotkey search."""
     # TODO: @ColinKennedy - Remove the cyclic dependency later
     from . import migaku_dictionary
 

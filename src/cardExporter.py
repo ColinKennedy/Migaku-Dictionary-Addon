@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 #
 
+"""The card exporter window, which turns dictionary results into Anki notes."""
+
 from __future__ import annotations
 
 import collections
@@ -228,12 +230,15 @@ def _get_note_type(note: notes.Note) -> models.NotetypeDict:
 
 
 class CardExporter:
+    """Collect a sentence, word, definitions and media, then add them as a note."""
+
     def __init__(
         self,
         dictInt: midict.DictInterface,
         sentence: str = "",
         word: str = "",
     ) -> None:
+        """Build the exporter window."""
         self._shortcuts: list[qt.QShortcut] = []
         self._progress_bar_closed_and_finished_importing: dict[qt.QWidget, bool] = {}
 
@@ -1278,6 +1283,7 @@ Please review your template and notetype combination."""
         return progressWidget
 
     def addCard(self) -> None:
+        """Create a note from the current fields using the selected template."""
         templateName = self._templateCB.currentText()
 
         if templateName in self._templates:
@@ -1347,6 +1353,7 @@ Please review your template and notetype combination."""
         )
 
     def addDefinition(self, dictName: str, word: str, definition: str) -> None:
+        """Add a dictionary definition to the card being built."""
         self.focusWindow()
 
         if len(definition) > 40:
@@ -1380,6 +1387,7 @@ Please review your template and notetype combination."""
             self._wordLE.setText(word)
 
     def addImgs(self, word: str, imgs: str, thumbs: qt.QWidget) -> None:
+        """Add images to the card being built."""
         self.focusWindow()
         defEntry = _Definition("Google Images", None, imgs, imgs)
 
@@ -1407,10 +1415,12 @@ Please review your template and notetype combination."""
             self._wordLE.setText(word)
 
     def attemptAutoAdd(self, bulkExport: bool) -> None:
+        """Add the card right away if automatic adding is on or a bulk export runs."""
         if self._autoAdd.isChecked() or bulkExport:
             self.addCard()
 
     def bulkMediaExport(self, card: typer.Card) -> None:
+        """Import one card of a bulk media export sent by the browser extension."""
         if global_state.IS_BULK_MEDIA_EXPORT_CANCELLED:
             return
 
@@ -1478,6 +1488,7 @@ Please review your template and notetype combination."""
         return importingMessage
 
     def bulkMediaExportCancelledByBrowserRefresh(self) -> None:
+        """Stop a bulk media import that the browser cancelled and report progress."""
         if not self._bulkMediaExportProgressWindow:
             return
 
@@ -1492,6 +1503,7 @@ Please review your template and notetype combination."""
         global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = False
 
     def bulkTextExport(self, cards: typing.Sequence[typer.Card]) -> None:
+        """Create a note for every card of a bulk text export."""
         self._bulkTextImporting = True
         total = len(cards)
         importingMessage = "Importing {} of " + str(total) + " cards."
@@ -1519,6 +1531,7 @@ Please review your template and notetype combination."""
         self._closeProgressBar(progressWidget)
 
     def exportAudio(self, path: str, tag: str, name: str) -> None:
+        """Attach an audio file to the card being built."""
         self._audioTag = tag
         self._audioName = name
         self._audioPath = path
@@ -1526,6 +1539,7 @@ Please review your template and notetype combination."""
         self._audioPlay.show()
 
     def exportImage(self, path: str, name: str) -> None:
+        """Attach an image to the card being built."""
         self._imgName = name
         self._imgPath = path
 
@@ -1541,16 +1555,20 @@ Please review your template and notetype combination."""
             self._imageMap.setPixmap(screenshot)
 
     def exportSentence(self, sentence: str) -> None:
+        """Set the sentence of the card being built."""
         self.focusWindow()
         self._sentenceLE.setHtml(sentence)
 
     def exportSecondary(self, secondary: str) -> None:
+        """Set the secondary sentence of the card being built."""
         self._secondaryLE.setHtml(secondary)
 
     def exportWord(self, word: str) -> None:
+        """Set the target word of the card being built."""
         self._wordLE.setText(word)
 
     def focusWindow(self) -> None:
+        """Show the exporter window and bring it to the front."""
         self.scrollArea.show()
 
         if self.scrollArea.windowState() == qt.Qt.WindowState.WindowMinimized:
@@ -1560,6 +1578,7 @@ Please review your template and notetype combination."""
         self.scrollArea.activateWindow()
 
     def saveSizeAndPos(self) -> None:
+        """Remember the window's geometry and the last used tags."""
         posSize = self._get_window_geometry()
         self._dictInt.writeConfig("exporterSizePos", posSize)
         self._dictInt.writeConfig("exporterLastTags", self._tagsLE.text())
@@ -1577,6 +1596,7 @@ Please review your template and notetype combination."""
         return posSize
 
     def setColors(self) -> None:
+        """Apply the day or night color theme."""
         if self._dictInt.nightModeToggler.day:
             self.scrollArea.setPalette(self._dictInt.ogPalette)
 
@@ -1601,6 +1621,7 @@ Please review your template and notetype combination."""
             self._definitions.setStyleSheet(self._dictInt.getTableStyle())
 
     def closeEvent(self, event: qt.QCloseEvent) -> None:
+        """Clear the card being built when the window closes."""
         self.scrollArea.closeEvent(
             event
         )  # TODO: @ColinKennedy - not sure if this is needed
@@ -1609,6 +1630,7 @@ Please review your template and notetype combination."""
         event.accept()
 
     def hideEvent(self, event: qt.QHideEvent) -> None:
+        """Save the window's geometry when it is hidden."""
         self.scrollArea.hideEvent(
             event
         )  # TODO: @ColinKennedy - not sure if this is needed

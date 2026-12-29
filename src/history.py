@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 #
 
+"""The search history model and its window."""
+
 from __future__ import annotations
 
 import datetime
@@ -16,12 +18,15 @@ if typing.TYPE_CHECKING:
 
 
 class HistoryModel(qt.QAbstractTableModel):
+    """A table model over the past searches."""
+
     # TODO: @ColinKennedy fix the cyclic dependency (midict -> history -> midict.DictInterface) later
     def __init__(
         self,
         history: list[list[str]],
         parent: "midict.DictInterface",
     ) -> None:
+        """Wrap the saved history entries."""
         super().__init__(parent)
 
         self.history = history
@@ -29,9 +34,11 @@ class HistoryModel(qt.QAbstractTableModel):
         self.justTerms = [item[0] for item in history]
 
     def rowCount(self, index: qt.QModelIndex = qt.QModelIndex()) -> int:
+        """Get the number of history entries."""
         return len(self.history)
 
     def columnCount(self, index: qt.QModelIndex = qt.QModelIndex()) -> int:
+        """Get the number of columns: the term and its date."""
         return 2
 
     def data(
@@ -39,6 +46,7 @@ class HistoryModel(qt.QAbstractTableModel):
         index: qt.QModelIndex,
         role: int = qt.Qt.ItemDataRole.DisplayRole,
     ) -> typing.Optional[str]:
+        """Get the text shown in a table cell."""
         if not index.isValid():
             # TODO: @ColinKennedy this check is not necessary
             return None
@@ -66,6 +74,7 @@ class HistoryModel(qt.QAbstractTableModel):
         orientation: qt.Qt.Orientation,
         role: int = qt.Qt.ItemDataRole.DisplayRole,
     ) -> typing.Optional[str]:
+        """Get the label of a row or column header."""
         if role != qt.Qt.ItemDataRole.DisplayRole:
             return None
 
@@ -82,6 +91,7 @@ class HistoryModel(qt.QAbstractTableModel):
         term: str = "",
         date: str = "",
     ) -> bool:
+        """Insert a search into the history."""
         if not position:
             position = self.rowCount()
 
@@ -116,6 +126,7 @@ class HistoryModel(qt.QAbstractTableModel):
         rows: int = 1,
         index: qt.QModelIndex = qt.QModelIndex(),
     ) -> bool:
+        """Remove history entries and save the result."""
         # TODO: @ColinKennedy add range-check here
         # TODO: @ColinKennedy this code probably doesn't work. Fix?
         self.beginRemoveRows(qt.QModelIndex(), position, position + rows - 1)
@@ -127,11 +138,14 @@ class HistoryModel(qt.QAbstractTableModel):
 
 
 class HistoryBrowser(qt.QWidget):
+    """The window that lists past searches."""
+
     def __init__(
         self,
         historyModel: HistoryModel,
         parent: midict.DictInterface,
     ) -> None:
+        """Build the history table."""
         super().__init__(parent, qt.Qt.WindowType.Window)
 
         self.setAutoFillBackground(True)
@@ -196,6 +210,7 @@ class HistoryBrowser(qt.QWidget):
         tableHeader.hide()
 
     def setColors(self) -> None:
+        """Apply the day or night color theme."""
         if self.dictInt.nightModeToggler.day:
             if utils.is_mac:
                 self.tableView.setStyleSheet(self.dictInt.getMacTableStyle())

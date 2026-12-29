@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+"""The add-on's settings window."""
+
 import os
 import re
 import typing
@@ -68,9 +70,12 @@ def _get_template_header(groupTemplates: qt.QTableWidget) -> qt.QHeaderView:
 
 
 class SettingsGui(qt.QTabWidget):
+    """The tabbed window that edits every add-on setting."""
+
     def __init__(
         self, mw: main.AnkiQt, path: str, reboot: typing.Callable[[], None]
     ) -> None:
+        """Build the settings tabs and load the saved configuration into them."""
         super(SettingsGui, self).__init__()
         self._mw = mw
         self._ffmpegInstaller = ffmpegInstaller.FFMPEGInstaller(self._mw)
@@ -1133,6 +1138,7 @@ class SettingsGui(qt.QTabWidget):
         return tab_4
 
     def loadGroupTable(self) -> None:
+        """Rebuild the table of dictionary groups from the configuration."""
         self._dictGroups.setRowCount(0)
         dictGroups = self._getConfig()["DictionaryGroups"]
 
@@ -1162,6 +1168,7 @@ class SettingsGui(qt.QTabWidget):
             self._dictGroups.setCellWidget(rc, 2, deleteButton)
 
     def loadTemplateTable(self) -> None:
+        """Rebuild the table of export templates from the configuration."""
         self._exportTemplates.setRowCount(0)
         exportTemplates = self._getConfig()["ExportTemplates"]
 
@@ -1191,6 +1198,7 @@ class SettingsGui(qt.QTabWidget):
             self._exportTemplates.setCellWidget(rc, 2, deleteButton)
 
     def closeEvent(self, event: typing.Optional[qt.QCloseEvent]) -> None:
+        """Release the user guide tab and forget this window when it is closed."""
         # TODO: @ColinKennedy - Fix this cyclic import
         from . import migaku_settings
 
@@ -1202,6 +1210,7 @@ class SettingsGui(qt.QTabWidget):
             event.accept()
 
     def hideEvent(self, event: typing.Optional[qt.QHideEvent]) -> None:
+        """Release the user guide tab and forget this window when it is hidden."""
         # TODO: @ColinKennedy - Fix this cyclic import
         from . import migaku_settings
 

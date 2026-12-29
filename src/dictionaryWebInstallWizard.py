@@ -1,3 +1,5 @@
+"""A wizard that downloads and installs dictionaries from a server."""
+
 import io
 import logging
 import os
@@ -25,6 +27,8 @@ class _NoAutoSelectLineEdit(qt.QLineEdit):
 
 
 class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
+    """The wizard that walks through choosing a server and dictionaries."""
+
     INITIAL_SIZE = (600, 400)
 
     def __init__(
@@ -32,6 +36,7 @@ class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
         force_lang: typing.Optional[str] = None,
         parent: typing.Optional[qt.QWidget] = None,
     ) -> None:
+        """Build the wizard pages."""
         super().__init__(parent)
 
         self.dictionary_index: typing.Optional[typer.DictionaryLanguageIndex2Pack] = (
@@ -57,6 +62,7 @@ class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
 
     @classmethod
     def execute_modal(cls, force_lang: typing.Optional[str] = None) -> int:
+        """Show the wizard and wait until the user closes it."""
         wizard = cls(force_lang)
 
         return wizard.exec()

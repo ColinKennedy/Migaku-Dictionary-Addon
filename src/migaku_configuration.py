@@ -1,3 +1,5 @@
+"""The shared copy of the add-on's configuration."""
+
 import typing
 
 from . import miutils, typer
@@ -6,6 +8,7 @@ _INSTANCE: typing.Optional[typer.Configuration] = None
 
 
 def initialize_by_namespace() -> None:
+    """Load the configuration from Anki's add-on manager."""
     global _INSTANCE
 
     _INSTANCE = typing.cast(
@@ -14,6 +17,7 @@ def initialize_by_namespace() -> None:
 
 
 def get() -> typer.Configuration:
+    """Get the configuration, raising if it was not loaded."""
     if not _INSTANCE:
         raise RuntimeError("No Migaku dictionary configuration was found.")
 
@@ -21,12 +25,14 @@ def get() -> typer.Configuration:
 
 
 def override_configuration(configuration: typer.Configuration) -> None:
+    """Replace the shared configuration."""
     global _INSTANCE
 
     _INSTANCE = configuration
 
 
 def refresh_configuration(configuration: typing.Optional[typer.Configuration]) -> None:
+    """Replace the configuration, reloading it from Anki if none is given."""
     if configuration is None:
         initialize_by_namespace()
 

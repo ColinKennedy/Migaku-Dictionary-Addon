@@ -22,7 +22,10 @@ class _Note:
 
 
 class EditorCompat(unittest.TestCase):
+    """Check that both of Anki's editors are handled."""
+
     def setUp(self) -> None:
+        """Load the add-on and Anki's editor module."""
         _support.load_addon()
 
         from aqt import editor as editor_
@@ -36,6 +39,7 @@ class EditorCompat(unittest.TestCase):
             self.skipTest("This Anki version has no NewEditor.")
 
     def test_classes_match_this_anki(self) -> None:
+        """Every editor class of the running Anki version must be listed."""
         classes = self.compat.editor_classes()
 
         self.assertIn(self.editor_.Editor, classes)
@@ -45,6 +49,7 @@ class EditorCompat(unittest.TestCase):
         )
 
     def test_old_editor(self) -> None:
+        """The old editor's note must be read and reloaded."""
         editor = _make(self.editor_.Editor)
         editor.note = _Note()
         editor.loadNote = mock.Mock()
@@ -58,6 +63,7 @@ class EditorCompat(unittest.TestCase):
         editor.loadNote.assert_called_once_with()
 
     def test_old_editor_without_note(self) -> None:
+        """An old editor without a note must be reported as such."""
         editor = _make(self.editor_.Editor)
         editor.note = None
         editor.loadNote = mock.Mock()
@@ -69,6 +75,7 @@ class EditorCompat(unittest.TestCase):
         editor.loadNote.assert_not_called()
 
     def test_new_editor(self) -> None:
+        """The new editor's note must be fetched by its ID and reloaded."""
         self._require_new_editor()
 
         note = _Note()
@@ -91,6 +98,7 @@ class EditorCompat(unittest.TestCase):
         editor.reload_note.assert_called_once_with()
 
     def test_new_editor_without_note(self) -> None:
+        """A new editor without a note ID must report no note."""
         self._require_new_editor()
 
         editor = _make(self.editor_.NewEditor)
@@ -101,6 +109,7 @@ class EditorCompat(unittest.TestCase):
         self.assertIsNone(self.compat.get_note(editor))
 
     def test_new_editor_add_mode(self) -> None:
+        """A new editor in add mode must use its unsaved note."""
         self._require_new_editor()
 
         editor = _make(self.editor_.NewEditor)

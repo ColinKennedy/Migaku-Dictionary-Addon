@@ -1,3 +1,5 @@
+"""Run dictionary and collection searches from Anki's web views."""
+
 import re
 import typing
 
@@ -18,6 +20,7 @@ def _selectedText(page: qt.QWebEngineView) -> typing.Optional[str]:
 
 
 def getTarget(name: str) -> typing.Optional[str]:
+    """Get the dictionary's name for one of Anki's editor windows."""
     if name in ("AddCards", "NewAddCards"):
         return "Add"
     elif name in ("EditCurrent", "NewEditCurrent", "MigakuEditCurrent"):
@@ -29,6 +32,7 @@ def getTarget(name: str) -> typing.Optional[str]:
 
 
 def performColSearch(text: str) -> None:
+    """Search the card browser for a piece of text."""
     if not text:
         return
 
@@ -64,6 +68,7 @@ def performColSearch(text: str) -> None:
 
 
 def searchCol(self: qt.QWebEngineView) -> None:
+    """Search the card collection for the selected text."""
     text = _selectedText(self)
 
     if text:
@@ -87,6 +92,7 @@ def _search_and_set_target(self: qt.QWebEngineView, text: str) -> None:
 
 
 def searchTerm(self: qt.QWebEngineView) -> None:
+    """Search the dictionary for the selected text."""
     text = _selectedText(self)
 
     if not text:
