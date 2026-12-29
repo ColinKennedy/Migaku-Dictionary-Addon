@@ -271,7 +271,7 @@ class DictGroupEditor(qt.QDialog):
         }
         curGroups[gn] = dictGroup
         self._mw.addonManager.writeConfig(
-            __name__, typing.cast(dict[str, typing.Any], newConfig)
+            __name__, typing.cast(dict[str, object], newConfig)
         )
         self._settings.loadTemplateTable()
         self._settings.loadGroupTable()

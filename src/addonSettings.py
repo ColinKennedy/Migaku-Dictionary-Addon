@@ -545,7 +545,7 @@ class SettingsGui(qt.QTabWidget):
         self._dictOnTop.setChecked(config["dictAlwaysOnTop"])
 
         if (
-            typing.cast(typing.Any, config.get("condensedAudioDirectory", False))
+            typing.cast(object, config.get("condensedAudioDirectory", False))
             is not False
         ):
             self._chooseAudioDirectory.setText(config["condensedAudioDirectory"])
@@ -586,7 +586,7 @@ class SettingsGui(qt.QTabWidget):
 
         self._mw.addonManager.writeConfig(
             __name__,
-            typing.cast(dict[typing.Any, typing.Any], nc),
+            typing.cast(dict[str, object], nc),
         )
         self.hide()
         migaku_configuration.initialize_by_namespace()
@@ -678,7 +678,7 @@ class SettingsGui(qt.QTabWidget):
         del dictGroups[groupName]
         self._mw.addonManager.writeConfig(
             __name__,
-            typing.cast(dict[typing.Any, typing.Any], newConfig),
+            typing.cast(dict[str, object], newConfig),
         )
         self._dictGroups.removeRow(row)
         self.loadGroupTable()
@@ -696,7 +696,7 @@ class SettingsGui(qt.QTabWidget):
         del exportTemplates[templateName]
         self._mw.addonManager.writeConfig(
             __name__,
-            typing.cast(dict[typing.Any, typing.Any], newConfig),
+            typing.cast(dict[str, object], newConfig),
         )
         self._exportTemplates.removeRow(row)
         self.loadTemplateTable()

@@ -51,7 +51,7 @@ class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unuse
         self,
         application: _MigakuHTTPServer,
         request: httputil.HTTPServerRequest,
-        **kwargs: typing.Any,
+        **kwargs: object,
     ) -> None:
         super().__init__(application, request, **kwargs)
         self.application: _MigakuHTTPServer
@@ -539,7 +539,7 @@ class _MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ig
             (r"/search", _SearchHandler),
         ]
 
-        settings: dict[str, typing.Any] = {"mw": mw}
+        settings: dict[str, object] = {"mw": mw}
         # TODO: @ColinKennedy - This type is complicated and probably fine to ignore for
         # the long-term. Come back to it later
         #

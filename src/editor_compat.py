@@ -17,6 +17,7 @@ import typing
 
 from anki import notes as notes_
 from aqt import editor as editor_
+from aqt import qt
 from aqt import utils as aqt_utils
 
 if typing.TYPE_CHECKING:
@@ -29,7 +30,7 @@ else:
     AnyEditor = typing.Any
 
 
-def editor_classes() -> tuple[typing.Any, ...]:
+def editor_classes() -> tuple[type[editor_.Editor], ...]:
     """Get every editor class that exists in the running Anki version."""
     new = getattr(editor_, "NewEditor", None)
 
@@ -39,13 +40,13 @@ def editor_classes() -> tuple[typing.Any, ...]:
     return (editor_.Editor, new)
 
 
-def new_dialog_classes() -> tuple[typing.Any, ...]:
+def new_dialog_classes() -> tuple[type[qt.QWidget], ...]:
     """Get the Add Cards / Edit Current windows that use ``NewEditor``, if any.
 
     Anki 26.x only uses these when the user opts into the new editor.
 
     """
-    classes: list[typing.Any] = []
+    classes: list[type[qt.QWidget]] = []
 
     for module_name, class_name in (
         ("aqt.addcards", "NewAddCards"),

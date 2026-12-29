@@ -33,7 +33,7 @@ def _shutdownDB(
         time.sleep(2)
 
 
-def _restartDB(*args: typing.Any) -> None:
+def _restartDB(*args: object) -> None:
     if _addonId in _dledIds:
         dictdb.initialize(dictdb.DictDB())
         migaku_dictionary.get().db = dictdb.DictDB()
@@ -42,7 +42,7 @@ def _restartDB(*args: typing.Any) -> None:
         )
 
 
-def _wrapOnDone(self: addons.DownloaderInstaller, *_: typing.Any) -> None:
+def _wrapOnDone(self: addons.DownloaderInstaller, *_: object) -> None:
     self.mgr.mw.progress.timer(50, lambda: _restartDB(), False)
 
 

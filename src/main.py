@@ -100,9 +100,11 @@ def _verify(item: typing.Optional[_T]) -> _T:
 
 
 def _get_original(
-    originals: dict[type, typing.Callable[..., typing.Any]],
+    originals: dict[
+        type[object], typing.Callable[[editor_compat.AnyEditor, str], object]
+    ],
     instance: object,
-) -> typing.Callable[..., typing.Any]:
+) -> typing.Callable[[editor_compat.AnyEditor, str], object]:
     for class_, function in originals.items():
         if isinstance(instance, class_):
             return function
@@ -254,7 +256,7 @@ def _window_loaded() -> None:
         ):
             midict.dictionaryInit([term])
 
-    def attemptAddCard(*_: typing.Any, **__: typing.Any) -> None:
+    def attemptAddCard(*_: object, **__: object) -> None:
         if dictionary := migaku_dictionary.get_visible_dictionary():
             window = dictionary.dict.addWindow
 
@@ -538,7 +540,7 @@ def _window_loaded() -> None:
         }
         miutils.get_main_window().addonManager.writeConfig(
             __name__,
-            typing.cast(dict[typing.Any, typing.Any], config),
+            typing.cast(dict[str, object], config),
         )
         miutils.get_main_window().checkpoint("Definition Export")
 
@@ -687,11 +689,16 @@ def _window_loaded() -> None:
         ogReroute(self, cmd)
 
     # NOTE: Anki can have more than one editor class (e.g. ``Editor`` and ``NewEditor``).
-    ogReroutes: dict[type, typing.Callable[..., typing.Any]] = {}
+    ogReroutes: dict[
+        type[object], typing.Callable[[editor_compat.AnyEditor, str], object]
+    ] = {}
 
     for editor_class in editor_compat.editor_classes():
-        ogReroutes[editor_class] = editor_class.onBridgeCmd
-        editor_class.onBridgeCmd = bridgeReroute
+        ogReroutes[editor_class] = typing.cast(
+            typing.Callable[[editor_compat.AnyEditor, str], object],
+            editor_class.onBridgeCmd,
+        )
+        editor_class.onBridgeCmd = bridgeReroute  # type: ignore[method-assign]
 
     def setBrowserEditor(self: browser_.Browser) -> None:
         if dictionary := migaku_dictionary.get_visible_dictionary():
@@ -707,8 +714,8 @@ def _window_loaded() -> None:
 
     def addHistoryActivated(
         caller: typing.Callable[[AddCards], None],
-        *args: typing.Any,
-        **kwargs: typing.Any,
+        *args: object,
+        **kwargs: object,
     ) -> None:
         widget = qt.QApplication.focusWidget()
 
@@ -800,7 +807,7 @@ def _window_loaded() -> None:
         addBodyClick(self)
         addHotkeys(self)
 
-    def gt(obj: typing.Any) -> str:
+    def gt(obj: object) -> str:
         return type(obj).__name__
 
     def announceParent(
@@ -843,7 +850,7 @@ def _window_loaded() -> None:
     )
 
     for editor_class in editor_compat.editor_classes():
-        editor_class.setupWeb = hooks.wrap(
+        editor_class.setupWeb = hooks.wrap(  # type: ignore[method-assign]
             editor_class.setupWeb, addEditorFunctionality
         )
 
@@ -851,7 +858,7 @@ def _window_loaded() -> None:
     editcurrent.EditCurrent.mousePressEvent = addEditActivated  # type: ignore[method-assign,assignment]
 
     for new_dialog in editor_compat.new_dialog_classes():
-        new_dialog.mousePressEvent = addEditActivated
+        new_dialog.mousePressEvent = addEditActivated  # type: ignore[method-assign,assignment]
 
     # TODO: @ColinKennedy - replace with functools.partial
     def miLinks(self: reviewer_.Reviewer, cmd: str) -> None:

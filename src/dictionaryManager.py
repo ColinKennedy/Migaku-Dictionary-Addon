@@ -62,7 +62,7 @@ class _FlatDictionary:
         cls, data: list[typing.Union[str, int]]
     ) -> typing.Optional[_FlatDictionary]:
 
-        def _get(type_: typing.Any) -> typing.Callable[[typing.Any], bool]:
+        def _get(type_: type[object]) -> typing.Callable[[object], bool]:
 
             @functools.wraps(_get)
             def wrapper(value: _T) -> typing.Optional[_T]:
@@ -80,7 +80,7 @@ class _FlatDictionary:
 
             return value
 
-        def _convert_list_of_str(value: typing.Any) -> typing.Optional[list[str]]:
+        def _convert_list_of_str(value: object) -> typing.Optional[list[str]]:
             if not isinstance(value, list):
                 return None
 
@@ -338,7 +338,7 @@ class DictionaryManagerWidget(qt.QWidget):
 
             lang_item.setExpanded(True)
 
-    def _on_current_item_change(self, *_: typing.Any) -> None:
+    def _on_current_item_change(self, *_: object) -> None:
 
         lang, dict_ = self._get_current_lang_dict()
 
@@ -928,9 +928,7 @@ def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
 
     with open(filePath, "r", encoding="utf-8-sig") as handler:
         data = typing.cast(
-            typing.Union[
-                dict[typing.Any, typing.Any], list[list[typing.Union[int, str]]]
-            ],
+            typing.Union[dict[str, object], list[list[typing.Union[int, str]]]],
             json.load(handler),
         )
 
@@ -986,7 +984,7 @@ def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
     return frequencyDict, is_hyouki
 
 
-def _get_yomitan_definitions(value: typing.Any) -> typing.Optional[list[str]]:
+def _get_yomitan_definitions(value: object) -> typing.Optional[list[str]]:
     """Parse ``value`` as though it is a Yomitan-style dictionary.
 
     Yomitan dictionaries seem to have a variety of different structures. Some values are

@@ -280,7 +280,7 @@ class CardExporter:
     def _writeConfig(self, config: typer.Configuration) -> None:
         self._mw.addonManager.writeConfig(
             __name__,
-            typing.cast(dict[typing.Any, typing.Any], config),
+            typing.cast(dict[str, object], config),
         )
 
     def _maybeSetToAlwaysOnTop(self) -> None:

@@ -39,7 +39,7 @@ def _getConfig() -> _Config:
     )
 
 
-def _saveConfiguration(newConf: dict[str, typing.Any]) -> None:
+def _saveConfiguration(newConf: dict[str, object]) -> None:
     miutils.get_main_window().addonManager.writeConfig(__name__, newConf)
 
 
@@ -201,7 +201,7 @@ _migakuMessage = """
 
 def _disableMessage(config: _Config) -> None:
     config["displayAgain"] = False
-    _saveConfiguration(typing.cast(dict[str, typing.Any], config))
+    _saveConfiguration(typing.cast(dict[str, object], config))
     _MIGAKU_SHOULD_NOT_SHOW_MESSAGE = True
 
 
