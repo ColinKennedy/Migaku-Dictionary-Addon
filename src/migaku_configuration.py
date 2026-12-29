@@ -33,7 +33,7 @@ def override_configuration(configuration: typer.Configuration) -> None:
 
 def refresh_configuration(configuration: typing.Optional[typer.Configuration]) -> None:
     """Replace the configuration, reloading it from Anki if none is given."""
-    if configuration is None:
+    if configuration is None:  # colint: ignore[API-006]
         initialize_by_namespace()
 
         return

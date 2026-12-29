@@ -38,6 +38,7 @@ class _Modules(unittest.TestCase):
     def setUp(self) -> None:
         _support.load_addon()
 
+        # NOTE: Imported here because Anki can only be imported once the test has set it up.
         from migaku_dictionary_under_test import (
             field_merge,
             japanese_fields,

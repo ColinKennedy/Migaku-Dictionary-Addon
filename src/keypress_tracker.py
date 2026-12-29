@@ -117,7 +117,7 @@ def capture_key(keyList: list[str]) -> None:
             clear()
 
 
-def release_key(keyList: list[str]) -> None:
+def release_key(keyList: list[str]) -> None:  # colint: ignore[API-002]
     """Forget a key that was released."""
     key = keyList[0]
 

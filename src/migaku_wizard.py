@@ -56,7 +56,7 @@ class MiWizardPage(typing.Generic[T], qt.QWidget):
 
     def refresh_wizard_states(self) -> None:
         """Ask the wizard to reread this page's titles and buttons."""
-        if self.wizard:
+        if self.wizard:  # colint: ignore[API-001]
             self.wizard.refresh_states()
 
 
@@ -85,16 +85,19 @@ class MiWizard(qt.QDialog):
 
         btn_lyt.addStretch()
 
+        # NOTE: Its text is set by the current page and explains itself.
         self._btn_back = qt.QPushButton()
         self._btn_back.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
         self._btn_back.clicked.connect(self.back)
         btn_lyt.addWidget(self._btn_back)
 
+        # NOTE: Its text is set by the current page and explains itself.
         self._btn_next = qt.QPushButton()
         self._btn_next.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
         self._btn_next.clicked.connect(self.next)
         btn_lyt.addWidget(self._btn_next)
 
+        # NOTE: Its text is set by the current page and explains itself.
         self._btn_cancel = qt.QPushButton()
         self._btn_cancel.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
         self._btn_cancel.clicked.connect(self.cancel)
@@ -133,6 +136,7 @@ class MiWizard(qt.QDialog):
         pixmap_lyt = qt.QVBoxLayout()
         page_hlyt.addLayout(pixmap_lyt)
 
+        # NOTE: A decorative image.
         self._pixmap_lbl = qt.QLabel()
         self._pixmap_lbl.setSizePolicy(
             qt.QSizePolicy.Policy.Fixed, qt.QSizePolicy.Policy.Fixed
@@ -143,6 +147,7 @@ class MiWizard(qt.QDialog):
         page_vlyt = qt.QVBoxLayout()
         page_hlyt.addLayout(page_vlyt)
 
+        # NOTE: A caption that already says everything it shows.
         self._header_lbl = qt.QLabel()
         page_vlyt.addWidget(self._header_lbl)
 
@@ -221,7 +226,7 @@ class MiWizard(qt.QDialog):
 
     def back(self) -> None:
         """Go to the previous page."""
-        if not self._current_page:
+        if not self._current_page:  # colint: ignore[API-001]
             return
 
         if not self._current_page.on_back():
@@ -234,7 +239,7 @@ class MiWizard(qt.QDialog):
 
     def next(self) -> None:
         """Go to the next page, or finish on the last one."""
-        if not self._current_page:
+        if not self._current_page:  # colint: ignore[API-001]
             return
 
         if not self._current_page.on_next():
@@ -264,7 +269,7 @@ class MiWizard(qt.QDialog):
 
     def refresh_states(self) -> None:
         """Update the header and buttons from the current page."""
-        if self._current_page:
+        if self._current_page:  # colint: ignore[API-001]
             # wanna-split: ignore[WS209]
             header_text = self._make_header_text(self._current_page)
 

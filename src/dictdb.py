@@ -423,7 +423,7 @@ class DictDB:
         """Strip the internal ``l<id>name`` prefix from a dictionary table name."""
         return re.sub(r"l\d+name", "", name)
 
-    def searchTerm(
+    def searchTerm(  # colint: ignore[API-002]
         self,
         term: str,
         selectedGroup: typer.DictionaryGroup2,

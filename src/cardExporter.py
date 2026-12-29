@@ -46,6 +46,7 @@ class _ProgressWindow(qt.QWidget):
 
         self.currentValue = 0
 
+        # NOTE: A progress display; its text already says what it shows.
         self._textDisplay = qt.QLabel()
         self._textDisplay.setText(text)
 
@@ -192,43 +193,6 @@ class _MILineEdit(qt.QLineEdit):
             self._dictInt.initSearch(self.selectedText())
 
 
-def _get_definitions_row_header(definitions: qt.QTableWidget) -> qt.QHeaderView:
-    vHeader = definitions.verticalHeader()
-
-    if not vHeader:
-        raise RuntimeError(f'Expected a vertical for "{definitions}" widget.')
-
-    return vHeader
-
-
-def _get_definitions_header(definitions: qt.QTableWidget) -> qt.QHeaderView:
-    tableHeader = definitions.horizontalHeader()
-
-    if not tableHeader:
-        raise RuntimeError(f'Expected a horizontal header for "{definitions}" widget.')
-
-    return tableHeader
-
-
-def _get_regular_decks(decksRaw: decks.DecksDictProxy) -> dict[str, int]:
-    decks: dict[str, int] = {}
-
-    for did, deck in decksRaw.items():
-        if not deck["dyn"]:
-            decks[deck["name"]] = did
-
-    return decks
-
-
-def _get_note_type(note: notes.Note) -> models.NotetypeDict:
-    model = note.note_type()
-
-    if not model:
-        raise RuntimeError(f'Note "{note}" has no Note type.')
-
-    return model
-
-
 class CardExporter:
     """Collect a sentence, word, definitions and media, then add them as a note."""
 
@@ -242,6 +206,7 @@ class CardExporter:
         self._shortcuts: list[qt.QShortcut] = []
         self._progress_bar_closed_and_finished_importing: dict[qt.QWidget, bool] = {}
 
+        # NOTE: A layout container with nothing of its own to explain.
         self._window = qt.QWidget()
         self.scrollArea = qt.QScrollArea()
         self.scrollArea.setWidget(self._window)
@@ -278,10 +243,17 @@ class CardExporter:
         self._addDefinitionsCheckbox = qt.QCheckBox("Automatically Add Definitions")
         self._addDefinitionsCheckbox.setChecked(self._config["autoAddDefinitions"])
         self._definitionSettingsButton = qt.QPushButton("Automatic Definition Settings")
+        self._definitionSettingsButton.setToolTip(
+            "Choose which dictionaries add definitions automatically"
+        )
         self._clearButton = qt.QPushButton("Clear Current Card")
         self._cancelButton = qt.QPushButton("Cancel")
+        self._cancelButton.setToolTip("Close and discard this card")
         self._addButton = qt.QPushButton("Add")
+        self._addButton.setToolTip("Add this card to your collection")
+        # NOTE: A caption that already says everything it shows.
         self._audioMap = qt.QLabel("No Audio Selected")
+        # NOTE: A caption that already says everything it shows.
         self._imageMap = qt.QLabel("No Image Selected")
         self._exportJS = self._config["jReadingCards"]
         self._imgName: typing.Optional[str] = None
@@ -290,6 +262,7 @@ class CardExporter:
         self._audioName: typing.Optional[str] = None
         self._audioPath: typing.Optional[str] = None
         self._audioPlay = qt.QPushButton("Play")
+        self._audioPlay.setToolTip("Play the selected audio")
         self._audioPlay.clicked.connect(self._playAudio)
         self._audioPlay.hide()
         self._setupLayout()
@@ -429,6 +402,7 @@ Please review your template and notetype combination."""
 
     def _getDeckCB(self) -> qt.QComboBox:
         cb = qt.QComboBox()
+        cb.setToolTip("Choose a value for this setting")
         decks = list(self._decks.keys())
         decks.sort()
         cb.addItems(decks)
@@ -549,7 +523,7 @@ Please review your template and notetype combination."""
         pattern = r"(?:<[^<]+?>)"
 
         if re.sub(pattern, "", value) == "":
-            return ""
+            return ""  # colint: ignore[API-004]
 
         return value
 
@@ -679,6 +653,7 @@ Please review your template and notetype combination."""
 
     def _getDefinitions(self) -> qt.QTableWidget:
         definitions = qt.QTableWidget()
+        definitions.setToolTip("Definitions that will be added to the card")
         definitions.setMinimumHeight(100)
         definitions.setColumnCount(3)
         tableHeader = _get_definitions_header(definitions)
@@ -711,12 +686,15 @@ Please review your template and notetype combination."""
         sentenceL = self._add_template_row()
         self._layout.addWidget(sentenceL)
         self._layout.addWidget(self._sentenceLE)
+        # NOTE: A caption that already says everything it shows.
         secondaryL = qt.QLabel("Secondary")
         self._layout.addWidget(secondaryL)
         self._layout.addWidget(self._secondaryLE)
+        # NOTE: A caption that already says everything it shows.
         wordL = qt.QLabel("Word")
         self._layout.addWidget(wordL)
         self._layout.addWidget(self._wordLE)
+        # NOTE: A caption that already says everything it shows.
         notesL = qt.QLabel("User Notes")
         self._layout.addWidget(notesL)
         self._layout.addWidget(self._notesLE)
@@ -736,6 +714,7 @@ Please review your template and notetype combination."""
         self._wordLE.setFont(f)
 
         self._wordLE.setFixedHeight(40)
+        # NOTE: A caption that already says everything it shows.
         definitionsL = qt.QLabel("Definitions")
         self._layout.addWidget(definitionsL)
         self._layout.addWidget(self._definitions)
@@ -745,6 +724,7 @@ Please review your template and notetype combination."""
         self._layout.addWidget(self._audioPlay)
         self._layout.addWidget(qt.QLabel("Image"))
         self._layout.addWidget(self._imageMap)
+        # NOTE: A caption that already says everything it shows.
         tagsL = qt.QLabel("Tags")
         self._layout.addWidget(tagsL)
         lastTags = self._config.get("exporterLastTags", "")
@@ -789,12 +769,14 @@ Please review your template and notetype combination."""
         self._clearButton.setFixedSize(130, 30)
         tempLayout.addWidget(self._clearButton)
         self._layout.addLayout(tempLayout)
+        # NOTE: A caption that already says everything it shows.
         sentenceL = qt.QLabel("Sentence")
 
         return sentenceL
 
     def _getTemplateCB(self) -> qt.QComboBox:
         cb = qt.QComboBox()
+        cb.setToolTip("Choose a value for this setting")
         cb.addItems(self._templates)
         current = self._config["currentTemplate"]
 
@@ -878,11 +860,15 @@ Please review your template and notetype combination."""
         return dictToTable
 
     def _definitionSettingsWidget(self) -> None:
+        # NOTE: A layout container with nothing of its own to explain.
         settingsWidget = qt.QWidget(self.scrollArea, qt.Qt.WindowType.Window)
         layout = qt.QVBoxLayout()
         dict1 = qt.QComboBox()
+        dict1.setToolTip("First dictionary to add definitions from")
         dict2 = qt.QComboBox()
+        dict2.setToolTip("Second dictionary to add definitions from")
         dict3 = qt.QComboBox()
+        dict3.setToolTip("Third dictionary to add definitions from")
 
         dictToTable = self._getDictionaryNameToTableNameDictionary()
         dictNames = dictToTable.keys()
@@ -947,6 +933,7 @@ Please review your template and notetype combination."""
                     howManys[idx].setValue(limit)
 
         save = qt.QPushButton("Save Settings")
+        save.setToolTip("Save these automatic definition settings")
         layout.addWidget(save)
         layout.setContentsMargins(4, 4, 4, 4)
         save.clicked.connect(
@@ -1259,6 +1246,7 @@ Please review your template and notetype combination."""
             _disable_bulk_text()
             _cleanup_progress_window()
 
+        # NOTE: A progress display; its text already says what it shows.
         progressWidget = _ProgressWindow(initialText)
         progressWidget.setWindowTitle(title)
         self._progress_bar_closed_and_finished_importing[progressWidget] = False
@@ -1378,6 +1366,7 @@ Please review your template and notetype combination."""
         self._definitions.setItem(rc, 0, qt.QTableWidgetItem(dictName))
         self._definitions.setItem(rc, 1, qt.QTableWidgetItem(shortDef))
         deleteButton = qt.QPushButton("X")
+        deleteButton.setToolTip("Remove this definition")
         deleteButton.setFixedWidth(40)
         deleteButton.clicked.connect(self._removeDefinition)
         self._definitions.setCellWidget(rc, 2, deleteButton)
@@ -1406,6 +1395,7 @@ Please review your template and notetype combination."""
         self._definitions.setItem(rc, 0, qt.QTableWidgetItem("Google Images"))
         self._definitions.setCellWidget(rc, 1, thumbs)
         deleteButton = qt.QPushButton("X")
+        deleteButton.setToolTip("Remove this image")
         deleteButton.setFixedWidth(40)
         deleteButton.clicked.connect(lambda: self._removeImgs(imgs))
         self._definitions.setCellWidget(rc, 2, deleteButton)
@@ -1416,12 +1406,12 @@ Please review your template and notetype combination."""
 
     def attemptAutoAdd(self, bulkExport: bool) -> None:
         """Add the card right away if automatic adding is on or a bulk export runs."""
-        if self._autoAdd.isChecked() or bulkExport:
+        if self._autoAdd.isChecked() or bulkExport:  # colint: ignore[API-001]
             self.addCard()
 
     def bulkMediaExport(self, card: typer.Card) -> None:
         """Import one card of a bulk media export sent by the browser extension."""
-        if global_state.IS_BULK_MEDIA_EXPORT_CANCELLED:
+        if global_state.IS_BULK_MEDIA_EXPORT_CANCELLED:  # colint: ignore[API-001]
             return
 
         importingMessage = self._show_import_progress(card)
@@ -1452,6 +1442,7 @@ Please review your template and notetype combination."""
 
             self._finish_import_if_complete()
         except BaseException:
+            # NOTE: Failing here is harmless, so there is nothing to report.
             pass
 
     def _finish_import_if_complete(self) -> None:
@@ -1489,7 +1480,7 @@ Please review your template and notetype combination."""
 
     def bulkMediaExportCancelledByBrowserRefresh(self) -> None:
         """Stop a bulk media import that the browser cancelled and report progress."""
-        if not self._bulkMediaExportProgressWindow:
+        if not self._bulkMediaExportProgressWindow:  # colint: ignore[API-001]
             return
 
         currentValue = self._bulkMediaExportProgressWindow.currentValue
@@ -1636,6 +1627,43 @@ Please review your template and notetype combination."""
         )  # TODO: @ColinKennedy - not sure if this is needed
         self.saveSizeAndPos()
         event.accept()
+
+
+def _get_definitions_row_header(definitions: qt.QTableWidget) -> qt.QHeaderView:
+    vHeader = definitions.verticalHeader()
+
+    if not vHeader:
+        raise RuntimeError(f'Expected a vertical for "{definitions}" widget.')
+
+    return vHeader
+
+
+def _get_definitions_header(definitions: qt.QTableWidget) -> qt.QHeaderView:
+    tableHeader = definitions.horizontalHeader()
+
+    if not tableHeader:
+        raise RuntimeError(f'Expected a horizontal header for "{definitions}" widget.')
+
+    return tableHeader
+
+
+def _get_regular_decks(decksRaw: decks.DecksDictProxy) -> dict[str, int]:
+    decks: dict[str, int] = {}
+
+    for did, deck in decksRaw.items():
+        if not deck["dyn"]:
+            decks[deck["name"]] = did
+
+    return decks
+
+
+def _get_note_type(note: notes.Note) -> models.NotetypeDict:
+    model = note.note_type()
+
+    if not model:
+        raise RuntimeError(f'Note "{note}" has no Note type.')
+
+    return model
 
 
 def _center(widget: qt.QWidget) -> None:

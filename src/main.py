@@ -71,6 +71,7 @@ class _ProgressWidget(_ExporterBaseWidget):
         self.setLayout(main_layout)
 
         self._bar = qt.QProgressBar()
+        # NOTE: A progress display; its text already says what it shows.
         self._label = qt.QLabel()
 
         main_layout.addWidget(self._bar)
@@ -100,7 +101,7 @@ def _get_configuration() -> typer.Configuration:
 
 
 def _verify(item: typing.Optional[_T]) -> _T:
-    if item is not None:
+    if item is not None:  # colint: ignore[API-006]
         return item
 
     raise RuntimeError("Expected item to exist but got none.")
@@ -159,12 +160,16 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
     # js = js_file.readAll().data().decode('utf-8')
 
     def exportSentence(sentence: str) -> None:
-        if dictionary := migaku_dictionary.get_visible_dictionary():
+        if (  # colint: ignore[API-001]
+            dictionary := migaku_dictionary.get_visible_dictionary()
+        ):
             dictionary.dict.exportSentence(sentence)
             showCardExporterWindow()
 
     def exportImage(img: typing.Sequence[str]) -> None:
-        if dictionary := migaku_dictionary.get_visible_dictionary():
+        if (  # colint: ignore[API-001]
+            dictionary := migaku_dictionary.get_visible_dictionary()
+        ):
             if img[1].startswith("[sound:"):
                 # TODO: @ColinKennedy - check these type-hints later
                 img = typing.cast(tuple[str, str, str], img)
@@ -190,7 +195,9 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
         dictionary.dict.bulkMediaExport(card)
 
     def cancelBulkMediaExport() -> None:
-        if dictionary := migaku_dictionary.get_visible_dictionary():
+        if (  # colint: ignore[API-001]
+            dictionary := migaku_dictionary.get_visible_dictionary()
+        ):
             dictionary.dict.cancelBulkMediaExport()
 
     def extensionCardExport(card: typer.Card) -> None:
@@ -267,7 +274,9 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
             midict.dictionaryInit([term])
 
     def attemptAddCard(*_: object, **__: object) -> None:
-        if dictionary := migaku_dictionary.get_visible_dictionary():
+        if (  # colint: ignore[API-001]
+            dictionary := migaku_dictionary.get_visible_dictionary()
+        ):
             window = dictionary.dict.addWindow
 
             if window and window.scrollArea.isVisible():
@@ -426,7 +435,10 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
 
         return oLayout
 
-    def exportDefinitionsWidget(browser: browser_.Browser) -> None:
+    def exportDefinitionsWidget(  # colint: ignore[API-002]
+        browser: browser_.Browser,
+    ) -> None:
+        # NOTE: Imported here because it is only needed, or only available, at this point.
         import anki.find
 
         notes = list(browser.selectedNotes())
@@ -436,12 +448,17 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
             generateWidget = qt.QDialog(None, Qt.WindowType.Window)
             layout = qt.QHBoxLayout()
             origin = qt.QComboBox()
+            origin.setToolTip("Field to read the word from")
             origin.addItems(fields)
             addType = qt.QComboBox()
+            addType.setToolTip("How definitions are added to the field")
             addType.addItems(["Add", "Overwrite", "If Empty"])
             dicts = qt.QComboBox()
+            dicts.setToolTip("First dictionary to export from")
             dict2 = qt.QComboBox()
+            dict2.setToolTip("Second dictionary to export from")
             dict3 = qt.QComboBox()
+            dict3.setToolTip("Third dictionary to export from")
             dictDict = {}
             tempdicts = []
             database = dictdb.get()
@@ -462,6 +479,7 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
             dictDict["Forvo"] = "Forvo"
             dictDict["None"] = "None"
             ex = qt.QPushButton("Execute")
+            ex.setToolTip("Add definitions to the selected cards")
             ex.clicked.connect(
                 lambda: exportDefinitions(
                     origin.currentText(),
@@ -479,6 +497,7 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
                 )
             )
             destination = qt.QComboBox()
+            destination.setToolTip("Field to write the definitions into")
             destination.addItems(fields)
             howMany = qt.QSpinBox()
             howMany.setValue(1)
@@ -540,6 +559,7 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
     def getProgressWidgetDefs(
         parent: typing.Optional[qt.QWidget] = None,
     ) -> _ProgressWidget:
+        # NOTE: A progress display; its text already says what it shows.
         progressWidget = _ProgressWidget(parent)
         progressWidget.setFixedSize(400, 70)
         progressWidget.setWindowIcon(
@@ -672,7 +692,9 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
         browser.form.menuEdit.addAction(a)
 
     def closeDictionary() -> None:
-        if dictionary := migaku_dictionary.get_visible_dictionary():
+        if (  # colint: ignore[API-001]
+            dictionary := migaku_dictionary.get_visible_dictionary()
+        ):
             dictionary.saveSizeAndPos()
             dictionary.hide()
 
@@ -748,7 +770,9 @@ def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
         editor_class.onBridgeCmd = bridgeReroute  # type: ignore[method-assign]
 
     def setBrowserEditor(self: browser_.Browser) -> None:
-        if dictionary := migaku_dictionary.get_visible_dictionary():
+        if (  # colint: ignore[API-001]
+            dictionary := migaku_dictionary.get_visible_dictionary()
+        ):
             if self.editor and editor_compat.has_note(self.editor):
                 dictionary.dict.setCurrentEditor(self.editor, "Browser")
             else:

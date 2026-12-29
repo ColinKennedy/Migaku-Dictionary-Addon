@@ -49,8 +49,10 @@ def _finish() -> None:
 
 
 def _collect() -> None:
+    # NOTE: Imported here because Anki can only be imported once the test has set it up.
     import aqt
 
+    # NOTE: Imported here because Anki can only be imported once the test has set it up.
     # wanna-split: ignore[WS203]
     from aqt import editor as editor_
 
@@ -83,6 +85,7 @@ def _collect() -> None:
 
     # Exercise a real editor window when this Anki has NewEditor.
     try:
+        # NOTE: Imported here because Anki can only be imported once the test has set it up.
         from aqt import dialogs
 
         window = dialogs.open("AddCards", aqt.mw)
@@ -94,6 +97,7 @@ def _collect() -> None:
     if hasattr(editor_, "NewEditor"):
         # wanna-split: ignore[WS208]
         try:
+            # NOTE: Imported here because Anki can only be imported once the test has set it up.
             from unittest import mock
 
             from aqt import dialogs
@@ -114,12 +118,14 @@ def _collect() -> None:
             new_window.editor.onBridgeCmd("bodyClick")
             report["new_editor_bodyClick_targets"] = list(seen)
 
+            # NOTE: Imported here because Anki can only be imported once the test has set it up.
             from foobar import editor_compat
 
             report["new_editor_has_note_in_add_mode"] = editor_compat.has_note(
                 new_window.editor
             )
             tips: list[str] = []
+            # NOTE: Imported here because Anki can only be imported once the test has set it up.
             import aqt.utils as _u
 
             _orig = _u.tooltip
@@ -128,6 +134,7 @@ def _collect() -> None:
             editor_compat.aqt_utils.tooltip = _orig
             report["new_editor_add_mode_edit_tooltip"] = bool(tips)
         except Exception as error:  # noqa: BLE001
+            # NOTE: Imported here because Anki can only be imported once the test has set it up.
             import traceback
 
             report["new_editor_error"] = (
@@ -136,6 +143,7 @@ def _collect() -> None:
 
 
 def _hook() -> None:
+    # NOTE: Imported here because Anki can only be imported once the test has set it up.
     import aqt
     from aqt import gui_hooks
     from aqt.qt import QTimer
@@ -146,12 +154,14 @@ def _hook() -> None:
     gui_hooks.main_window_did_init.append(_later)
 
     # Capture "Add-on Startup Failed"-style dialogs instead of showing them.
+    # NOTE: Imported here because Anki can only be imported once the test has set it up.
     import aqt.addons
     import aqt.utils
 
     def _capture(text: str, *args: object, **kwargs: object) -> None:
         warnings.append(str(text)[:300])
 
+    # NOTE: Imported here because Anki can only be imported once the test has set it up.
     import aqt.errors
 
     def _record(self):  # type: ignore[no-untyped-def]
@@ -177,16 +187,17 @@ def _hook() -> None:
     aqt.addons.showInfo = _capture  # type: ignore[attr-defined]
 
 
-import aqt  # noqa: E402
+import aqt  # noqa: E402  # colint: ignore[STY-004]
 
 # NOTE: Don't collide with (or reuse) any Anki the developer already has open.
-aqt.AnkiApp.KEY = f"migaku-boot-test-{os.getpid()}"
+aqt.AnkiApp.KEY = f"migaku-boot-test-{os.getpid()}"  # colint: ignore[STY-004]
 
-_orig_init = aqt.AnkiApp.__init__
+_orig_init = aqt.AnkiApp.__init__  # colint: ignore[STY-004]
 
 
 def _init(self, *args, **kwargs):  # type: ignore[no-untyped-def]
     _orig_init(self, *args, **kwargs)
+    # NOTE: Imported here because Anki can only be imported once the test has set it up.
     from aqt.qt import QApplication, QLabel, QTimer
 
     def _watchdog() -> None:
@@ -201,6 +212,7 @@ def _init(self, *args, **kwargs):  # type: ignore[no-untyped-def]
 
         print("STALLED " + json.dumps([found, uncaught]), flush=True)
 
+        # NOTE: Imported here because Anki can only be imported once the test has set it up.
         import faulthandler
 
         faulthandler.dump_traceback(file=sys.stdout, all_threads=True)
@@ -223,7 +235,7 @@ def _init(self, *args, **kwargs):  # type: ignore[no-untyped-def]
     dismisser.start(1000)
 
 
-aqt.AnkiApp.__init__ = _init
-_hook()
-sys.argv = ["anki", "--base", base, "--lang", "en_US"]
-aqt.run()
+aqt.AnkiApp.__init__ = _init  # colint: ignore[STY-004]
+_hook()  # colint: ignore[STY-004]
+sys.argv = ["anki", "--base", base, "--lang", "en_US"]  # colint: ignore[STY-004]
+aqt.run()  # colint: ignore[STY-004]

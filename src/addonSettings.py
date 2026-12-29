@@ -27,11 +27,6 @@ _verNumber = "1.3.8"
 _T = typing.TypeVar("_T")
 
 
-def _attemptOpenLink(cmd: str) -> None:
-    if cmd.startswith("openLink:"):
-        aqt_utils.openLink(cmd[9:])
-
-
 class _MigakuSVG(QtSvgWidgets.QSvgWidget):
     clicked = qt.pyqtSignal()
 
@@ -49,24 +44,6 @@ class _MigakuLabel(qt.QLabel):
     # TODO: @ColinKennedy Check if this returns bool
     def mousePressEvent(self, ev: typing.Optional[qt.QMouseEvent]) -> None:
         self.clicked.emit()
-
-
-def _get_web_profile(guide: webview.AnkiWebView) -> QtWebEngineCore.QWebEngineProfile:
-    profile = _verify(guide.page()).profile()
-
-    if not profile:
-        raise RuntimeError("No Anki profile could be found.")
-
-    return profile
-
-
-def _get_template_header(groupTemplates: qt.QTableWidget) -> qt.QHeaderView:
-    tableHeader = groupTemplates.horizontalHeader()
-
-    if not tableHeader:
-        raise RuntimeError("Group templates has no horizontal header.")
-
-    return tableHeader
 
 
 class SettingsGui(qt.QTabWidget):
@@ -426,8 +403,12 @@ class SettingsGui(qt.QTabWidget):
         self._googleCountry.addItems(self._googleCountries)
         self._forvoLang = qt.QComboBox()
         self._forvoLang.addItems(self._forvoLanguages)
+        # NOTE: A caption that already says everything it shows.
         self._condensedAudioDirectoryLabel = qt.QLabel("Condensed Audio Save Location:")
         self._chooseAudioDirectory = qt.QPushButton("Choose Directory")
+        self._chooseAudioDirectory.setToolTip(
+            "Pick the folder that condensed audio is saved to"
+        )
         self._convertToMp3 = qt.QCheckBox()
         self._disableCondensedMessages = qt.QCheckBox()
         self._dictOnTop = qt.QCheckBox()
@@ -446,9 +427,13 @@ class SettingsGui(qt.QTabWidget):
         self._globalHotkeys = qt.QCheckBox()
         self._globalOpen = qt.QCheckBox()
         self._restoreButton = qt.QPushButton("Restore Defaults")
+        self._restoreButton.setToolTip("Reset every setting to its default")
         self._cancelButton = qt.QPushButton("Cancel")
+        self._cancelButton.setToolTip("Close without saving changes")
         self._applyButton = qt.QPushButton("Apply")
+        self._applyButton.setToolTip("Save the settings")
         self._main_layout = qt.QVBoxLayout()
+        # NOTE: A layout container with nothing of its own to explain.
         self._settingsTab = qt.QWidget(self)
         self._userGuideTab = self._getUserGuideTab()
         self._setupLayout()
@@ -582,6 +567,7 @@ class SettingsGui(qt.QTabWidget):
 
     def _saveConfig(self) -> None:
         # TODO: @ColinKennedy fix the cyclic import later
+        # NOTE: Imported here to avoid an import cycle.
         from . import migaku_dictionary
 
         self._apply_settings()
@@ -650,6 +636,7 @@ class SettingsGui(qt.QTabWidget):
             macLin = True
 
         groupTemplates = qt.QTableWidget()
+        groupTemplates.setToolTip("Your export templates")
         groupTemplates.setColumnCount(3)
         tableHeader = _get_template_header(groupTemplates)
 
@@ -828,6 +815,7 @@ class SettingsGui(qt.QTabWidget):
         templateEditor.exec()
 
     def _miQLabel(self, text: str, width: int) -> qt.QLabel:
+        # NOTE: A caption that already says everything it shows.
         label = qt.QLabel(text)
         label.setFixedHeight(30)
         label.setFixedWidth(width)
@@ -1014,6 +1002,7 @@ class SettingsGui(qt.QTabWidget):
         return re.sub(r"l\d+name", "", name)
 
     def _getSVGWidget(self, name: str) -> _MigakuSVG:
+        # NOTE: A clickable icon; _MigakuSVG has no text to describe here.
         widget = _MigakuSVG(os.path.join(self.addonPath, "icons", name))
         widget.setFixedSize(27, 27)
 
@@ -1043,6 +1032,7 @@ class SettingsGui(qt.QTabWidget):
         return guide
 
     def _getAboutTab(self) -> qt.QWidget:
+        # NOTE: A layout container with nothing of its own to explain.
         tab_4 = qt.QWidget()
         tab_4.setObjectName("tab_4")
         tab4vl = qt.QVBoxLayout()
@@ -1051,16 +1041,19 @@ class SettingsGui(qt.QTabWidget):
         migakuAboutVL = qt.QVBoxLayout()
 
         migakuAbout.setStyleSheet("QGroupBox { font-weight: bold; } ")
+        # NOTE: A caption that already says everything it shows.
         migakuAboutText = qt.QLabel(
             "This an original Migaku add-on. Migaku seeks to be a comprehensive platform for acquiring foreign languages. The official Migaku website will be published soon!"
         )
         migakuAboutText.setWordWrap(True)
         migakuAboutText.setOpenExternalLinks(True)
         migakuAbout.setLayout(migakuAboutVL)
+        # NOTE: A caption that already says everything it shows.
         migakuAboutLinksTitle = qt.QLabel("<b>Links<b>")
 
         migakuAboutLinksHL3 = qt.QHBoxLayout()
 
+        # NOTE: A caption that already says everything it shows.
         migakuInfo = qt.QLabel("Migaku:")
         migakuInfoSite = self._getSVGWidget("migaku.svg")
         migakuInfoSite.setCursor(qt.QCursor(qt.Qt.CursorShape.PointingHandCursor))
@@ -1088,6 +1081,7 @@ class SettingsGui(qt.QTabWidget):
         migakuContact.setTitle("Contact Us")
         migakuContactVL = qt.QVBoxLayout()
         migakuContact.setStyleSheet("QGroupBox { font-weight: bold; } ")
+        # NOTE: A caption that already says everything it shows.
         migakuContactText = qt.QLabel(
             "If you would like to report a bug or contribute to the add-on, the best way to do so is by starting a ticket or pull request on GitHub. If you are looking for personal assistance using the add-on, check out the Migaku Patreon Discord Server."
         )
@@ -1100,6 +1094,7 @@ class SettingsGui(qt.QTabWidget):
         migakuThanks.setTitle("A Word of Thanks")
         migakuThanksVL = qt.QVBoxLayout()
         migakuThanks.setStyleSheet("QGroupBox { font-weight: bold; } ")
+        # NOTE: A caption that already says everything it shows.
         migakuThanksText = qt.QLabel(
             "Thanks so much to all Migaku supporters! We would not have been able to develop this add-on or any other Migaku project without your support!"
         )
@@ -1147,6 +1142,7 @@ class SettingsGui(qt.QTabWidget):
             self._dictGroups.setRowCount(rc + 1)
             self._dictGroups.setItem(rc, 0, qt.QTableWidgetItem(groupName))
             editButton = qt.QPushButton("Edit")
+            editButton.setToolTip("Edit this dictionary group")
 
             if utils.is_win:
                 editButton.setFixedWidth(40)
@@ -1157,6 +1153,7 @@ class SettingsGui(qt.QTabWidget):
             editButton.clicked.connect(self._editGroupRow(rc))
             self._dictGroups.setCellWidget(rc, 1, editButton)
             deleteButton = qt.QPushButton("X")
+            deleteButton.setToolTip("Remove this dictionary group")
 
             if utils.is_win:
                 deleteButton.setFixedWidth(40)
@@ -1177,6 +1174,7 @@ class SettingsGui(qt.QTabWidget):
             self._exportTemplates.setRowCount(rc + 1)
             self._exportTemplates.setItem(rc, 0, qt.QTableWidgetItem(template))
             editButton = qt.QPushButton("Edit")
+            editButton.setToolTip("Edit this export template")
 
             if utils.is_win:
                 editButton.setFixedWidth(40)
@@ -1187,6 +1185,7 @@ class SettingsGui(qt.QTabWidget):
             editButton.clicked.connect(self._editTempRow(rc))
             self._exportTemplates.setCellWidget(rc, 1, editButton)
             deleteButton = qt.QPushButton("X")
+            deleteButton.setToolTip("Remove this export template")
 
             if utils.is_win:
                 deleteButton.setFixedWidth(40)
@@ -1200,6 +1199,7 @@ class SettingsGui(qt.QTabWidget):
     def closeEvent(self, event: typing.Optional[qt.QCloseEvent]) -> None:
         """Release the user guide tab and forget this window when it is closed."""
         # TODO: @ColinKennedy - Fix this cyclic import
+        # NOTE: Imported here to avoid an import cycle.
         from . import migaku_settings
 
         migaku_settings.clear()
@@ -1212,6 +1212,7 @@ class SettingsGui(qt.QTabWidget):
     def hideEvent(self, event: typing.Optional[qt.QHideEvent]) -> None:
         """Release the user guide tab and forget this window when it is hidden."""
         # TODO: @ColinKennedy - Fix this cyclic import
+        # NOTE: Imported here to avoid an import cycle.
         from . import migaku_settings
 
         migaku_settings.clear()
@@ -1222,8 +1223,31 @@ class SettingsGui(qt.QTabWidget):
             event.accept()
 
 
+def _attemptOpenLink(cmd: str) -> None:
+    if cmd.startswith("openLink:"):
+        aqt_utils.openLink(cmd[9:])
+
+
+def _get_web_profile(guide: webview.AnkiWebView) -> QtWebEngineCore.QWebEngineProfile:
+    profile = _verify(guide.page()).profile()
+
+    if not profile:
+        raise RuntimeError("No Anki profile could be found.")
+
+    return profile
+
+
+def _get_template_header(groupTemplates: qt.QTableWidget) -> qt.QHeaderView:
+    tableHeader = groupTemplates.horizontalHeader()
+
+    if not tableHeader:
+        raise RuntimeError("Group templates has no horizontal header.")
+
+    return tableHeader
+
+
 def _verify(item: typing.Optional[_T]) -> _T:
-    if item is not None:
+    if item is not None:  # colint: ignore[API-006]
         return item
 
     raise RuntimeError("Expected item to exist but got none.")

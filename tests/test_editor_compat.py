@@ -7,11 +7,6 @@ from unittest import mock
 from . import _support
 
 
-def _make(class_: type) -> typing.Any:
-    # NOTE: Skip ``__init__``, which needs a full Anki main window.
-    return object.__new__(class_)
-
-
 class _Note:
     def __init__(self) -> None:
         self.fields = ["old"]
@@ -28,6 +23,7 @@ class EditorCompat(unittest.TestCase):
         """Load the add-on and Anki's editor module."""
         _support.load_addon()
 
+        # NOTE: Imported here because Anki can only be imported once the test has set it up.
         from aqt import editor as editor_
         from migaku_dictionary_under_test import editor_compat
 
@@ -125,3 +121,8 @@ class EditorCompat(unittest.TestCase):
             self.compat.edit_note(editor, lambda note: self.fail("Not editable."))
 
         tooltip.assert_called_once()
+
+
+def _make(class_: type) -> typing.Any:
+    # NOTE: Skip ``__init__``, which needs a full Anki main window.
+    return object.__new__(class_)

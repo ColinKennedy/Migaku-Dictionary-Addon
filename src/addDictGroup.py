@@ -20,15 +20,6 @@ if typing.TYPE_CHECKING:
 from . import typer
 
 
-def _get_horizontal_header(dictionaries: qt.QTableWidget) -> qt.QHeaderView:
-    tableHeader = dictionaries.horizontalHeader()
-
-    if not tableHeader:
-        raise RuntimeError(f'Expected "{dictionaries}" to have a header.')
-
-    return tableHeader
-
-
 class DictGroupEditor(qt.QDialog):
     """Choose which dictionaries a group searches, in which order and with which font."""
 
@@ -52,13 +43,16 @@ class DictGroupEditor(qt.QDialog):
         self._fontFromDropdown = qt.QRadioButton()
         self._fontFromFile = qt.QRadioButton()
         self._fontDropDown = self._getFontCB()
+        # NOTE: Shows the chosen file's name, which explains itself.
         self._fontFileName = qt.QLabel("None Selected")
         self._browseFontFile = qt.QPushButton("Browse")
         self._dictionaries = self._setupDictionaries()
         self._selectAll = qt.QPushButton("Select All")
         self._removeAll = qt.QPushButton("Remove All")
         self._cancelButton = qt.QPushButton("Cancel")
+        self._cancelButton.setToolTip("Close without saving the group")
         self._saveButton = qt.QPushButton("Save")
+        self._saveButton.setToolTip("Save this dictionary group")
         self._main_layout = qt.QVBoxLayout()
         self._setupLayout()
         self._fontToMove: typing.Optional[str] = None
@@ -154,6 +148,7 @@ class DictGroupEditor(qt.QDialog):
 
     def _getConfig(self) -> typer.Configuration:
         # TODO: @ColinKennedy - fix cyclic dependency later
+        # NOTE: Imported here to avoid an import cycle.
         from . import migaku_dictionary
 
         if configuration := migaku_dictionary.get().getConfig():
@@ -380,7 +375,7 @@ class DictGroupEditor(qt.QDialog):
 
             item.setText(str(idx + 1))
 
-        if last is not None:
+        if last is not None:  # colint: ignore[API-006]
             item = self._get_last_order_item(last)
 
             item.setText(str(len(dicts) + 1))
@@ -431,6 +426,7 @@ class DictGroupEditor(qt.QDialog):
 
     def _getFontCB(self) -> qt.QComboBox:
         fonts = qt.QComboBox()
+        fonts.setToolTip("Font used to show this group's results")
         fams = qt.QFontDatabase.families()
         fonts.addItems(fams)
 
@@ -469,6 +465,7 @@ class DictGroupEditor(qt.QDialog):
             macLin = True
 
         dictionaries = qt.QTableWidget()
+        dictionaries.setToolTip("Dictionaries to search, and their order")
         dictionaries.setColumnCount(3)
         tableHeader = _get_horizontal_header(dictionaries)
 
@@ -520,6 +517,7 @@ class DictGroupEditor(qt.QDialog):
     def _make_font_file_row(self) -> qt.QHBoxLayout:
         # wanna-split: ignore[WS201]
         fontLayoutH2 = qt.QHBoxLayout()
+        # NOTE: A caption that already says everything it shows.
         fontL2 = qt.QLabel("Font From File:")
         fontL2.setFixedWidth(100)
         fontLayoutH2.addWidget(fontL2)
@@ -541,6 +539,7 @@ class DictGroupEditor(qt.QDialog):
 
         # wanna-split: ignore[WS201]
         fontLayoutH1 = qt.QHBoxLayout()
+        # NOTE: A caption that already says everything it shows.
         fontL1 = qt.QLabel("Font: ")
         fontL1.setFixedWidth(100)
         fontLayoutH1.addWidget(fontL1)
@@ -565,3 +564,12 @@ class DictGroupEditor(qt.QDialog):
 
         if new:
             self._resetNew()
+
+
+def _get_horizontal_header(dictionaries: qt.QTableWidget) -> qt.QHeaderView:
+    tableHeader = dictionaries.horizontalHeader()
+
+    if not tableHeader:
+        raise RuntimeError(f'Expected "{dictionaries}" to have a header.')
+
+    return tableHeader

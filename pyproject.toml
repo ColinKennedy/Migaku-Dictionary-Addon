@@ -19,3 +19,6 @@ convention = "google"
 
 [tool.wanna-split]
 extend-exclude = ["src/vendors"]
+
+[tool.colint]
+strict = true

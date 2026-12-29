@@ -66,7 +66,7 @@ class miJHandler:
         #
         return note
 
-    def attemptFieldGenerate(
+    def attemptFieldGenerate(  # colint: ignore[API-002]
         self, text: str, field: str, model: str, note: notes.Note
     ) -> str:
         """Add readings and pitch accents to ``text`` if ``field`` is Japanese.

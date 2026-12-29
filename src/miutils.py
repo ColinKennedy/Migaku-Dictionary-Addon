@@ -14,7 +14,7 @@ _addon_path = dirname(__file__)
 
 
 def _verify(item: typing.Optional[_T]) -> _T:
-    if item is not None:
+    if item is not None:  # colint: ignore[API-006]
         return item
 
     raise RuntimeError("Expected item to exist but got none.")

@@ -29,25 +29,6 @@ class _Field(typing.TypedDict):
     ord: str
 
 
-def _getNextBatchOfCards(
-    collection: collection_.Collection,
-    start: _PseudoNumber,
-    incrementor: _PseudoNumber,
-) -> list[list[str]]:
-    database = collection.db
-
-    if not database:
-        raise RuntimeError(f'Collection "{collection}" has no database.')
-
-    return typing.cast(
-        list[list[str]],
-        database.all(
-            "SELECT c.ivl, n.flds, c.ord, n.mid FROM cards AS c INNER JOIN notes AS n ON c.nid = n.id WHERE c.type != 0 ORDER BY c.ivl LIMIT %s, %s;"
-            % (start, incrementor)
-        ),
-    )
-
-
 class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unused-ignore]
     def __init__(
         self,
@@ -101,41 +82,6 @@ class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unuse
         )
 
 
-def _get_image_file_name(imageFile: tornado.httputil.HTTPFile) -> str:
-    imageFileName = typing.cast(str, imageFile["filename"])
-
-    if not imageFileName:
-        raise RuntimeError(f'Image File "{imageFile}" has no name.')
-
-    return imageFileName
-
-
-def _get_audio_directory(config: typer.Configuration) -> str:
-    mp3dir = config.get("condensedAudioDirectory")
-
-    if not mp3dir:
-        raise RuntimeError(f'Configuration "{config}" has no audio directory.')
-
-    return mp3dir
-
-
-def _remove_paths(filelist: list[str], tmpdir: str) -> None:
-    for f in filelist:
-        path = os.path.join(tmpdir, f)
-
-        try:
-            os.remove(path)
-        except BaseException:
-            # wanna-split: ignore[WS208]
-            innerDirFiles = [df for df in os.listdir(path)]
-
-            for df in innerDirFiles:
-                innerPath = os.path.join(path, df)
-                os.remove(innerPath)
-
-            os.rmdir(path)
-
-
 class _ImportHandler(_MigakuHTTPHandler):
     def get(self) -> None:
         self.finish("ImportHandler")
@@ -172,6 +118,7 @@ class _ImportHandler(_MigakuHTTPHandler):
                 wavListFile.write("file '{}'\n".format(os.path.join(wavDir, wav)))
 
             wavListFile.close()
+            # NOTE: Imported here because it is only needed, or only available, at this point.
             import subprocess
 
             subprocess.call(
@@ -601,7 +548,10 @@ class _MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ig
         self.thread._removeCondensedAudioInProgressMessage()
 
     def checkVersion(self, version: typing.Optional[int]) -> bool:
-        if version is None or version < self.PROTOCOL_VERSION:
+        if (
+            version is None  # colint: ignore[API-006]
+            or version < self.PROTOCOL_VERSION
+        ):
             self.alert(
                 "Your Migaku Dictionary Version is newer than and incompatible with your Immerse with Migaku Browser Extension installation. Please ensure you are using the latest version of the add-on and extension to resolve this issue."
             )
@@ -640,6 +590,60 @@ class _MigakuServerThread(qt.QThread):
 
     def _removeCondensedAudioInProgressMessage(self) -> None:
         self.notExportingCondensed.emit()
+
+
+def _getNextBatchOfCards(
+    collection: collection_.Collection,
+    start: _PseudoNumber,
+    incrementor: _PseudoNumber,
+) -> list[list[str]]:
+    database = collection.db
+
+    if not database:
+        raise RuntimeError(f'Collection "{collection}" has no database.')
+
+    return typing.cast(
+        list[list[str]],
+        database.all(
+            "SELECT c.ivl, n.flds, c.ord, n.mid FROM cards AS c INNER JOIN notes AS n ON c.nid = n.id WHERE c.type != 0 ORDER BY c.ivl LIMIT %s, %s;"
+            % (start, incrementor)
+        ),
+    )
+
+
+def _get_image_file_name(imageFile: tornado.httputil.HTTPFile) -> str:
+    imageFileName = typing.cast(str, imageFile["filename"])
+
+    if not imageFileName:
+        raise RuntimeError(f'Image File "{imageFile}" has no name.')
+
+    return imageFileName
+
+
+def _get_audio_directory(config: typer.Configuration) -> str:
+    mp3dir = config.get("condensedAudioDirectory")
+
+    if not mp3dir:
+        raise RuntimeError(f'Configuration "{config}" has no audio directory.')
+
+    return mp3dir
+
+
+def _remove_paths(filelist: list[str], tmpdir: str) -> None:
+    for f in filelist:
+        path = os.path.join(tmpdir, f)
+
+        try:
+            os.remove(path)
+        except BaseException:
+            # wanna-split: ignore[WS208]
+            innerDirFiles = [df for df in os.listdir(path)]
+
+            for df in innerDirFiles:
+                innerPath = os.path.join(path, df)
+                os.remove(innerPath)
+
+            os.rmdir(path)
 
 
 def _addCondensedAudioInProgressMessage() -> None:

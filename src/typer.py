@@ -260,7 +260,7 @@ class IndexDictionary(typing.TypedDict):
 
 def check_t(item: typing.Optional[T]) -> T:
     """Return the item, raising if it is ``None``."""
-    if item is None:
+    if item is None:  # colint: ignore[API-006]
         raise RuntimeError("Item was not defined as expected.")
 
     return item

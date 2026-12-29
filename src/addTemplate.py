@@ -47,7 +47,11 @@ class TemplateEditor(qt.QDialog):
         self._wordField = qt.QComboBox()
         self._sentenceField = qt.QComboBox()
         self._secondaryField = qt.QComboBox()
+        self._secondaryField.setToolTip(
+            "Note field that receives the secondary sentence"
+        )
         self._notesField = qt.QComboBox()
+        self._notesField.setToolTip("Note field that receives your notes")
         self._imageField = qt.QComboBox()
         self._audioField = qt.QComboBox()
         self._otherDictsField = qt.QComboBox()
@@ -58,7 +62,9 @@ class TemplateEditor(qt.QDialog):
         self._entrySeparator = qt.QLineEdit()
         self._dictionaryNames = dictionaries
         self._cancelButton = qt.QPushButton("Cancel")
+        self._cancelButton.setToolTip("Close without saving the template")
         self._saveButton = qt.QPushButton("Save")
+        self._saveButton.setToolTip("Save this export template")
         self._main_layout = qt.QVBoxLayout()
         self._notesFields = self._getNotesFields()
         self._setupLayout()
@@ -191,6 +197,7 @@ class TemplateEditor(qt.QDialog):
 
     def _getDictFieldsTable(self) -> qt.QTableWidget:
         dictFields = qt.QTableWidget()
+        dictFields.setToolTip("Dictionaries whose definitions go into specific fields")
         dictFields.setColumnCount(3)
         tableHeader = _verify(dictFields.horizontalHeader())
         tableHeader.setSectionResizeMode(0, qt.QHeaderView.ResizeMode.Stretch)
@@ -233,6 +240,7 @@ class TemplateEditor(qt.QDialog):
             self._dictFieldsTable.setItem(rc, 0, qt.QTableWidgetItem(dictName))
             self._dictFieldsTable.setItem(rc, 1, qt.QTableWidgetItem(fieldName))
             deleteButton = qt.QPushButton("X")
+            deleteButton.setToolTip("Remove this entry")
             deleteButton.setFixedWidth(40)
             deleteButton.clicked.connect(self._removeDictField)
             self._dictFieldsTable.setCellWidget(rc, 2, deleteButton)
@@ -395,7 +403,7 @@ class TemplateEditor(qt.QDialog):
 
 
 def _verify(item: typing.Optional[_T]) -> _T:
-    if item is not None:
+    if item is not None:  # colint: ignore[API-006]
         return item
 
     raise ValueError("Item cannot be None.")

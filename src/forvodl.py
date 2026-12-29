@@ -91,39 +91,6 @@ class _ForvoSignals(qt.QObject):
     finished = qt.pyqtSignal()
 
 
-def _decode_audio_urls(
-    data: list[list[str]], match: re.Match[str], server: str
-) -> list[tuple[str, str, str, str]]:
-    audiohost = match.group(1)
-    # wanna-split: ignore[WS201]
-    protocol = "https:"
-    urls: list[tuple[str, str, str, str]] = []
-
-    for datum in data:
-        url1, url2 = _decodeURL(datum[2], datum[3], protocol, audiohost, server)
-        urls.append((datum[0], datum[1], url1, url2))
-
-    return urls
-
-
-def _find_audio_host(results: str) -> re.Match[str]:
-    match = re.search(r"var _AUDIO_HTTP_HOST=\'(.+?)\';", results)
-
-    if not match:
-        raise RuntimeError(f'Results "{results}" has no audio http host.')
-
-    return match
-
-
-def _find_server_host(results: str) -> re.Match[str]:
-    match = re.search(r"var _SERVER_HOST=\'(.+?)\';", results)
-
-    if not match:
-        raise RuntimeError(f'Results "{results}" has no server host.')
-
-    return match
-
-
 class Forvo(qt.QRunnable):
     """A background job that searches Forvo for a word's pronunciations."""
 
@@ -221,6 +188,39 @@ class Forvo(qt.QRunnable):
         )
 
         return self._forvo_search(query)
+
+
+def _decode_audio_urls(
+    data: list[list[str]], match: re.Match[str], server: str
+) -> list[tuple[str, str, str, str]]:
+    audiohost = match.group(1)
+    # wanna-split: ignore[WS201]
+    protocol = "https:"
+    urls: list[tuple[str, str, str, str]] = []
+
+    for datum in data:
+        url1, url2 = _decodeURL(datum[2], datum[3], protocol, audiohost, server)
+        urls.append((datum[0], datum[1], url1, url2))
+
+    return urls
+
+
+def _find_audio_host(results: str) -> re.Match[str]:
+    match = re.search(r"var _AUDIO_HTTP_HOST=\'(.+?)\';", results)
+
+    if not match:
+        raise RuntimeError(f'Results "{results}" has no audio http host.')
+
+    return match
+
+
+def _find_server_host(results: str) -> re.Match[str]:
+    match = re.search(r"var _SERVER_HOST=\'(.+?)\';", results)
+
+    if not match:
+        raise RuntimeError(f'Results "{results}" has no server host.')
+
+    return match
 
 
 def _decodeURL(
