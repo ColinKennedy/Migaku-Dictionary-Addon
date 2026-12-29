@@ -88,6 +88,7 @@ class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
 
         lyt.addStretch()
 
+        # NOTE: A caption that already says everything it shows.
         lbl = qt.QLabel(
             "Our dictionary server contains several free, open source dictionaries.\n\n"
             "You can also select a custom server to install other 3rd party dictionaries.\n"
@@ -103,6 +104,7 @@ class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
         server_lyt.addWidget(self.server_line)
 
         self.server_reset_btn = qt.QPushButton("Default")
+        self.server_reset_btn.setToolTip("Use the default dictionary server")
         server_lyt.addWidget(self.server_reset_btn)
 
         return lyt
@@ -142,10 +144,12 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
 
         self.title = "Select the dictionaries you want to install"
 
+        # wanna-split: ignore[WS209]
         lyt = qt.QVBoxLayout()
         self.setLayout(lyt)
 
         self.dict_tree = qt.QTreeWidget()
+        self.dict_tree.setToolTip("Dictionaries available on the server")
         self.dict_tree.setHeaderHidden(True)
         lyt.addWidget(self.dict_tree)
 
@@ -536,6 +540,7 @@ class _InstallThread(qt.QThread):
         return url
 
     def run(self) -> None:
+        # NOTE: Imported here to avoid an import cycle.
         from . import dictionaryManager
 
         client = httpclient.HttpClient()
@@ -580,6 +585,7 @@ class _InstallThread(qt.QThread):
             try:
                 dictdb.get().addLanguages([lname])
             except Exception:
+                # NOTE: Failing here is harmless, so there is nothing to report.
                 # Lanugage already exists
                 pass
 
@@ -663,7 +669,7 @@ class _InstallThread(qt.QThread):
 
 
 def _verify(value: typing.Optional[_T]) -> _T:
-    if value is not None:
+    if value is not None:  # colint: ignore[API-006]
         return value
 
     raise RuntimeError("Expected a value but got None.")

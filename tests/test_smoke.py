@@ -23,6 +23,7 @@ class Smoke(unittest.TestCase):
         """Old vendored ``six`` broke on Python 3.12+ (``six.moves`` import)."""
         _support.load_addon()
 
+        # NOTE: Imported here because Anki can only be imported once the test has set it up.
         from six.moves import queue  # type: ignore[import-untyped]
 
         self.assertTrue(hasattr(queue, "Queue"))

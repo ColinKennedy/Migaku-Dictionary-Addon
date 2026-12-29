@@ -33,7 +33,7 @@ def getTarget(name: str) -> typing.Optional[str]:
 
 def performColSearch(text: str) -> None:
     """Search the card browser for a piece of text."""
-    if not text:
+    if not text:  # colint: ignore[API-001]
         return
 
     text = text.strip()

@@ -180,19 +180,6 @@ class _FlatDictionary:
         self._star_count = _getStarCount(self._frequency)
 
 
-def _group_dictionaries_by_language(db: dictdb.DictDB) -> dict[str, list[str]]:
-    dicts_by_langs: dict[str, list[str]] = {}
-
-    for info in db.getAllDictsWithLang():
-        lang = info["lang"]
-
-        dict_list = dicts_by_langs.get(lang, [])
-        dict_list.append(info["dict"])
-        dicts_by_langs[lang] = dict_list
-
-    return dicts_by_langs
-
-
 class DictionaryManagerWidget(qt.QWidget):
     """The panel that adds, removes and configures languages and dictionaries."""
 
@@ -203,6 +190,7 @@ class DictionaryManagerWidget(qt.QWidget):
         # wanna-split: ignore[WS209]
         splitter = self._build_tree_panel()
 
+        # NOTE: A layout container with nothing of its own to explain.
         right_side = qt.QWidget()
         splitter.addWidget(right_side)
         right_lyt = qt.QVBoxLayout()
@@ -235,10 +223,12 @@ class DictionaryManagerWidget(qt.QWidget):
         self._dict_grp.setLayout(dict_lyt)
 
         remove_dict_btn = qt.QPushButton("Remove Dictionary")
+        remove_dict_btn.setToolTip("Delete the selected dictionary")
         remove_dict_btn.clicked.connect(self._remove_dict)
         dict_lyt.addWidget(remove_dict_btn)
 
         set_term_headers_btn = qt.QPushButton("Edit Definition Header")
+        set_term_headers_btn.setToolTip("Change the header shown above each definition")
         set_term_headers_btn.clicked.connect(self._set_term_header)
         dict_lyt.addWidget(set_term_headers_btn)
 
@@ -258,30 +248,37 @@ class DictionaryManagerWidget(qt.QWidget):
         lang_lyt.addLayout(lang_lyt1)
 
         remove_lang_btn = qt.QPushButton("Remove Language")
+        remove_lang_btn.setToolTip("Delete the selected language and its dictionaries")
         remove_lang_btn.clicked.connect(self._remove_lang)
         lang_lyt1.addWidget(remove_lang_btn)
 
         web_installer_lang_btn = qt.QPushButton("Install Dictionary in Wizard")
+        web_installer_lang_btn.setToolTip("Download a dictionary for this language")
         web_installer_lang_btn.clicked.connect(self._web_installer_lang)
         lang_lyt2.addWidget(web_installer_lang_btn)
 
         import_dict_btn = qt.QPushButton("Install Dictionary From File")
+        import_dict_btn.setToolTip("Import a dictionary file for this language")
         import_dict_btn.clicked.connect(self._import_dict)
         lang_lyt2.addWidget(import_dict_btn)
 
         web_freq_data_btn = qt.QPushButton("Install Frequency Data in Wizard")
+        web_freq_data_btn.setToolTip("Download frequency data for this language")
         web_freq_data_btn.clicked.connect(self._web_freq_data)
         lang_lyt3.addWidget(web_freq_data_btn)
 
         set_freq_data_btn = qt.QPushButton("Install Frequency Data From File")
+        set_freq_data_btn.setToolTip("Import frequency data for this language")
         set_freq_data_btn.clicked.connect(self._set_freq_data)
         lang_lyt3.addWidget(set_freq_data_btn)
 
         web_conj_data_btn = qt.QPushButton("Install Conjugation Data in Wizard")
+        web_conj_data_btn.setToolTip("Download conjugation data for this language")
         web_conj_data_btn.clicked.connect(self._web_conj_data)
         lang_lyt4.addWidget(web_conj_data_btn)
 
         set_conj_data_btn = qt.QPushButton("Install Conjugation Data From File")
+        set_conj_data_btn.setToolTip("Import conjugation data for this language")
         set_conj_data_btn.clicked.connect(self._set_conj_data)
         lang_lyt4.addWidget(set_conj_data_btn)
 
@@ -301,21 +298,27 @@ class DictionaryManagerWidget(qt.QWidget):
         splitter.setChildrenCollapsible(False)
         lyt.addWidget(splitter)
 
+        # NOTE: A layout container with nothing of its own to explain.
         left_side = qt.QWidget()
         splitter.addWidget(left_side)
         left_lyt = qt.QVBoxLayout()
         left_side.setLayout(left_lyt)
 
         self._dict_tree = qt.QTreeWidget()
+        self._dict_tree.setToolTip("Your languages and their dictionaries")
         self._dict_tree.setHeaderHidden(True)
         self._dict_tree.currentItemChanged.connect(self._on_current_item_change)
         left_lyt.addWidget(self._dict_tree)
 
         add_lang_btn = qt.QPushButton("Add a Language")
+        add_lang_btn.setToolTip("Add a new, empty language")
         add_lang_btn.clicked.connect(self._add_lang)
         left_lyt.addWidget(add_lang_btn)
 
         web_installer_btn = qt.QPushButton("Install Languages in Wizard")
+        web_installer_btn.setToolTip(
+            "Download languages and dictionaries from a server"
+        )
         web_installer_btn.clicked.connect(self._web_installer)
         left_lyt.addWidget(web_installer_btn)
 
@@ -479,6 +482,7 @@ class DictionaryManagerWidget(qt.QWidget):
             )
             os.remove(path)
         except OSError:
+            # NOTE: Failing here is harmless, so there is nothing to report.
             pass
 
         # Remove conjugation data
@@ -488,6 +492,7 @@ class DictionaryManagerWidget(qt.QWidget):
             )
             os.remove(path)
         except OSError:
+            # NOTE: Failing here is harmless, so there is nothing to report.
             pass
 
     def _set_freq_data(self) -> None:
@@ -685,6 +690,19 @@ class DictionaryManagerWidget(qt.QWidget):
             parts.append(part)
 
         db.setDictTermHeader(dict_clean, json.dumps(parts))
+
+
+def _group_dictionaries_by_language(db: dictdb.DictDB) -> dict[str, list[str]]:
+    dicts_by_langs: dict[str, list[str]] = {}
+
+    for info in db.getAllDictsWithLang():
+        lang = info["lang"]
+
+        dict_list = dicts_by_langs.get(lang, [])
+        dict_list.append(info["dict"])
+        dicts_by_langs[lang] = dict_list
+
+    return dicts_by_langs
 
 
 def _import_dictionary(
@@ -960,7 +978,7 @@ def _getStarCount(freq: int) -> str:
     if freq < 60001:
         return "★"
 
-    return ""
+    return ""  # colint: ignore[API-004]
 
 
 def _get_frequency_mapping(

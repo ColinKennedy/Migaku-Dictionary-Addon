@@ -19,6 +19,7 @@ def load_addon() -> types.ModuleType:
     if _NAME in sys.modules:
         return sys.modules[_NAME]
 
+    # NOTE: Imported here because Anki can only be imported once the test has set it up.
     import aqt
     from aqt.qt import (  # Needs a QApplication before most aqt imports.
         QApplication,

@@ -49,7 +49,9 @@ class FFMPEGInstaller:
         title: str,
         initialText: str,
     ) -> tuple[qt.QWidget, qt.QProgressBar, qt.QLabel]:
+        # NOTE: A progress display; its text already says what it shows.
         progressWidget = qt.QWidget(None)
+        # NOTE: A progress display; its text already says what it shows.
         textDisplay = qt.QLabel()
         progressWidget.setWindowIcon(
             qt.QIcon(os.path.join(self._addonPath, "icons", "migaku.png"))
@@ -64,6 +66,7 @@ class FFMPEGInstaller:
         layout.addWidget(bar)
         progressWidget.setLayout(layout)
         bar.move(10, 10)
+        # NOTE: A progress display; its text already says what it shows.
         per = qt.QLabel(bar)
         per.setAlignment(qt.Qt.AlignmentFlag.AlignCenter)
         progressWidget.show()

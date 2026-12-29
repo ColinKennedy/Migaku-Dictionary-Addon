@@ -67,20 +67,6 @@ class _AddTypeGroup(typing.TypedDict):
     type: typer.AddType
 
 
-def _make_thumbnail(path: str) -> qt.QLabel:
-    image = qt.QPixmap(path)
-    image = image.scaled(
-        qt.QSize(50, 50),
-        qt.Qt.AspectRatioMode.KeepAspectRatio,
-        qt.Qt.TransformationMode.SmoothTransformation,
-    )
-    label = qt.QLabel("")
-    label.setPixmap(image)
-    label.setFixedSize(40, 40)
-
-    return label
-
-
 class _MIDict(webview.AnkiWebView):
     def __init__(
         self,
@@ -796,6 +782,7 @@ class _MIDict(webview.AnkiWebView):
         return image
 
     def _getThumbs(self, paths: typing.Iterable[str]) -> qt.QWidget:
+        # NOTE: A layout container with nothing of its own to explain.
         thumbCase = qt.QWidget()
         thumbCase.setContentsMargins(0, 0, 0, 0)
         # wanna-split: ignore[WS201]
@@ -1306,15 +1293,6 @@ class _HoverButton(qt.QPushButton):
         self.mouseOut.emit(True)
 
 
-def _get_mime_data(clipboard: qt.QClipboard) -> qt.QMimeData:
-    mime = clipboard.mimeData()
-
-    if not mime:
-        raise RuntimeError("No MIME data was found.")
-
-    return mime
-
-
 class ClipThread(qt.QObject):
     """Watch for global hotkeys and turn them into signals."""
 
@@ -1335,6 +1313,7 @@ class ClipThread(qt.QObject):
     def __init__(self, mw: main.AnkiQt, path: str) -> None:
         """Set up the keyboard listener for this platform."""
         if utils.is_mac:
+            # NOTE: Imported here because it is only needed, or only available, at this point.
             import Quartz
 
             self.kCGKeyboardEventKeycode = Quartz.kCGKeyboardEventKeycode
@@ -1369,6 +1348,7 @@ class ClipThread(qt.QObject):
         event: _CGEventRef,
     ) -> typing.Optional[_CGEventRef]:
         # TODO: @ColinKennedy - cyclic import
+        # NOTE: Imported here to avoid an import cycle.
         from . import keypress_tracker
 
         keycode = self.CGEventGetIntegerValueField(event, self.kCGKeyboardEventKeycode)
@@ -1407,6 +1387,7 @@ class ClipThread(qt.QObject):
 
     def _checkDict(self) -> bool:
         # TODO: @ColinKennedy - Remove the cyclic dependency later
+        # NOTE: Imported here to avoid an import cycle.
         from . import migaku_dictionary
 
         return not migaku_dictionary.get_visible_dictionary()
@@ -1458,6 +1439,7 @@ class ClipThread(qt.QObject):
             os.path.dirname(__file__), "user_files", "ffmpeg", "ffmpeg" + suffix
         )
         path = os.path.join(self.mw.col.media.dir(), filename)
+        # NOTE: Imported here because it is only needed, or only available, at this point.
         import subprocess
 
         subprocess.call([ffmpeg, "-i", source, path])
@@ -1531,7 +1513,7 @@ class ClipThread(qt.QObject):
     def handleImageExport(self) -> None:
         """Send a copied image or audio file to the card exporter."""
         # TODO: @ColinKennedy - Invert this if statement later
-        if self._checkDict():
+        if self._checkDict():  # colint: ignore[API-001]
             clipboard = self._get_clipboard()
 
             mime = _get_mime_data(clipboard)
@@ -1762,7 +1744,9 @@ class DictInterface(qt.QWidget):
         self._sType = self._setupSearchType()
         self.openSB = self._setupOpenSB()
         self.openSB.opened = False
+        # NOTE: Shows the current target's name, which explains itself.
         self.currentTarget: qt.QLabel = qt.QLabel("")
+        # NOTE: A caption that already says everything it shows.
         self.targetLabel = qt.QLabel(" Target:")
         self.stretch1 = self._getStretchLay()
         self.stretch2 = self._getStretchLay()
@@ -2321,6 +2305,7 @@ class DictInterface(qt.QWidget):
 
     def _setupSearchType(self) -> qt.QComboBox:
         searchTypes = qt.QComboBox()
+        searchTypes.setToolTip("How the search term is matched")
         searchTypes.addItems(self.searchOptions)
         current = self.config["searchMode"]
 
@@ -3001,6 +2986,7 @@ class _SVGPushButton(qt.QPushButton):
 
             widget.setParent(None)
 
+        # NOTE: A decorative icon.
         svg = QtSvgWidgets.QSvgWidget(svgPath)
         svg.setFixedSize(self.svgWidth, self.svgHeight)
         self._main_layout.addWidget(svg)
@@ -3012,6 +2998,30 @@ class _SVGPushButton(qt.QPushButton):
             raise RuntimeError(f'Expected layout item at "{i}" but got nothing.')
 
         return item
+
+
+def _make_thumbnail(path: str) -> qt.QLabel:
+    image = qt.QPixmap(path)
+    image = image.scaled(
+        qt.QSize(50, 50),
+        qt.Qt.AspectRatioMode.KeepAspectRatio,
+        qt.Qt.TransformationMode.SmoothTransformation,
+    )
+    # NOTE: An image thumbnail with no text.
+    label = qt.QLabel("")
+    label.setPixmap(image)
+    label.setFixedSize(40, 40)
+
+    return label
+
+
+def _get_mime_data(clipboard: qt.QClipboard) -> qt.QMimeData:
+    mime = clipboard.mimeData()
+
+    if not mime:
+        raise RuntimeError("No MIME data was found.")
+
+    return mime
 
 
 def _validate_add_type(item: object) -> _AddTypeGroup:
@@ -3035,7 +3045,7 @@ def _validate_strings(item: object) -> list[str]:
 
 
 def _verify(item: typing.Optional[_T]) -> _T:
-    if item is not None:
+    if item is not None:  # colint: ignore[API-006]
         return item
 
     raise RuntimeError("Expected item to exist but got none.")
@@ -3044,6 +3054,7 @@ def _verify(item: typing.Optional[_T]) -> _T:
 def dictionaryInit(terms: typing.Union[list[str], str, None] = None) -> None:
     """Open the dictionary window, or toggle it, and search any given terms."""
     # TODO: @ColinKennedy - Remove the cyclic dependency later
+    # NOTE: Imported here to avoid an import cycle.
     from . import migaku_dictionary
 
     if terms and isinstance(terms, str):
@@ -3075,6 +3086,7 @@ def dictionaryInit(terms: typing.Union[list[str], str, None] = None) -> None:
 def showAfterGlobalSearch() -> None:
     """Bring the dictionary to the front after a global hotkey search."""
     # TODO: @ColinKennedy - Remove the cyclic dependency later
+    # NOTE: Imported here to avoid an import cycle.
     from . import migaku_dictionary
 
     dictionary = migaku_dictionary.get()

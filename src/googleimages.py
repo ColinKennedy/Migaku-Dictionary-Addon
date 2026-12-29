@@ -267,55 +267,6 @@ class _GoogleSignals(qt.QObject):
     finished = qt.pyqtSignal()
 
 
-def _parse_image_urls(soup: bs4.BeautifulSoup) -> list[str]:
-    elements = soup.select(".rg_meta.notranslate")
-    jsons = [json.loads(e.get_text()) for e in elements]
-
-    image_url_list = [js["ou"] for js in jsons]
-
-    return image_url_list
-
-
-def _build_image_html(images: list[str]) -> str:
-    # wanna-split: ignore[WS213]
-    firstImages: list[str] = []
-    tempImages: list[str] = []
-
-    for idx, image in enumerate(images):
-        tempImages.append(image)
-
-        if len(tempImages) > 2 and len(firstImages) < 1:
-            firstImages.extend(tempImages)
-            tempImages = []
-
-        if len(tempImages) > 2 and len(firstImages) > 1:
-            break
-
-    html = '<div class="googleCont">'
-
-    for img in firstImages:
-        html += (
-            '<div class="imgBox"><div onclick="toggleImageSelect(this)" data-url="'
-            + img
-            + '" class="googleHighlight"></div><img class="googleImage"  src="'
-            + img
-            + '"></div>'
-        )
-
-    html += '</div><div class="googleCont">'
-
-    for img in tempImages:
-        html += (
-            '<div class="imgBox"><div onclick="toggleImageSelect(this)" data-url="'
-            + img
-            + '" class="googleHighlight"></div><img class="googleImage"  src="'
-            + img
-            + '"></div>'
-        )
-
-    return html
-
-
 class Google(qt.QRunnable):
     """A background job that searches Google Images."""
 
@@ -482,6 +433,55 @@ class Google(qt.QRunnable):
     def setTermIdName(self, term: str, idName: str) -> None:
         """Set the word to search for and the ID its results belong to."""
         self._term = term
+
+
+def _parse_image_urls(soup: bs4.BeautifulSoup) -> list[str]:
+    elements = soup.select(".rg_meta.notranslate")
+    jsons = [json.loads(e.get_text()) for e in elements]
+
+    image_url_list = [js["ou"] for js in jsons]
+
+    return image_url_list
+
+
+def _build_image_html(images: list[str]) -> str:
+    # wanna-split: ignore[WS213]
+    firstImages: list[str] = []
+    tempImages: list[str] = []
+
+    for idx, image in enumerate(images):
+        tempImages.append(image)
+
+        if len(tempImages) > 2 and len(firstImages) < 1:
+            firstImages.extend(tempImages)
+            tempImages = []
+
+        if len(tempImages) > 2 and len(firstImages) > 1:
+            break
+
+    html = '<div class="googleCont">'
+
+    for img in firstImages:
+        html += (
+            '<div class="imgBox"><div onclick="toggleImageSelect(this)" data-url="'
+            + img
+            + '" class="googleHighlight"></div><img class="googleImage"  src="'
+            + img
+            + '"></div>'
+        )
+
+    html += '</div><div class="googleCont">'
+
+    for img in tempImages:
+        html += (
+            '<div class="imgBox"><div onclick="toggleImageSelect(this)" data-url="'
+            + img
+            + '" class="googleHighlight"></div><img class="googleImage"  src="'
+            + img
+            + '"></div>'
+        )
+
+    return html
 
 
 def _getCleanedUrls(urls: typing.Iterable[str]) -> list[str]:

@@ -1,4 +1,4 @@
-name: deadcode
+name: colint
 
 on:
   push:
@@ -34,3 +34,26 @@ jobs:
 
       - name: Run deadcode
         run: tox -e check-deadcode
+
+  privata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install tox
+      - run: tox -e privata
+
+  colint:
+    # NOTE: Runs only once deadcode and privata pass, and is skipped if either fails.
+    needs: [deadcode, privata]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install tox
+      - run: tox -e check-colint

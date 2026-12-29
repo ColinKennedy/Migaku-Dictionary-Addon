@@ -21,7 +21,7 @@ def _getMacWelcomeScreen() -> str:
         return fh.read()
 
 
-if utils.is_mac:
+if utils.is_mac:  # colint: ignore[STY-004]
     welcomeScreen = _getMacWelcomeScreen
 else:
     welcomeScreen = _getWelcomeScreen

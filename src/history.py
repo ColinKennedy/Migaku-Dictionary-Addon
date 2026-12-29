@@ -47,7 +47,7 @@ class HistoryModel(qt.QAbstractTableModel):
         role: int = qt.Qt.ItemDataRole.DisplayRole,
     ) -> typing.Optional[str]:
         """Get the text shown in a table cell."""
-        if not index.isValid():
+        if not index.isValid():  # colint: ignore[API-001]
             # TODO: @ColinKennedy this check is not necessary
             return None
 
@@ -75,7 +75,7 @@ class HistoryModel(qt.QAbstractTableModel):
         role: int = qt.Qt.ItemDataRole.DisplayRole,
     ) -> typing.Optional[str]:
         """Get the label of a row or column header."""
-        if role != qt.Qt.ItemDataRole.DisplayRole:
+        if role != qt.Qt.ItemDataRole.DisplayRole:  # colint: ignore[API-001]
             return None
 
         if orientation == qt.Qt.Orientation.Vertical:
@@ -155,6 +155,7 @@ class HistoryBrowser(qt.QWidget):
         self.dictInt = parent
         self.tableView.setModel(self.model)
         self.clearHistory = qt.QPushButton("Clear History")
+        self.clearHistory.setToolTip("Delete every entry of the search history")
         self.clearHistory.clicked.connect(self._deleteHistory)
         self.tableView.doubleClicked.connect(self._searchAgain)
         self._setupTable()

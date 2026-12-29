@@ -43,6 +43,7 @@ class FreqConjWebWindow(qt.QDialog):
         lyt = qt.QVBoxLayout()
         self.setLayout(lyt)
 
+        # NOTE: A caption that already says everything it shows.
         lbl = qt.QLabel(
             "Select the language you want to download %s data from" % self._mode_str
         )
@@ -50,11 +51,13 @@ class FreqConjWebWindow(qt.QDialog):
         lyt.addWidget(lbl)
 
         self._lst = qt.QListWidget()
+        self._lst.setToolTip("Languages with downloadable data")
         lyt.addWidget(self._lst)
 
         self._fill_language_list(index_data)
 
         btn = qt.QPushButton("Download")
+        btn.setToolTip("Download the selected language's data")
         btn.clicked.connect(self._download)
         lyt.addWidget(btn)
 

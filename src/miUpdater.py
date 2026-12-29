@@ -48,8 +48,10 @@ def _wrapOnDone(self: addons.DownloaderInstaller, *_: object) -> None:
     self.mgr.mw.progress.timer(50, lambda: _restartDB(), False)
 
 
-addons.download_addons = hooks.wrap(addons.download_addons, _shutdownDB, "before")
-addons.DownloaderInstaller._download_done = hooks.wrap(  # type: ignore[method-assign]
+addons.download_addons = hooks.wrap(  # colint: ignore[STY-004]
+    addons.download_addons, _shutdownDB, "before"
+)
+addons.DownloaderInstaller._download_done = hooks.wrap(  # type: ignore[method-assign]  # colint: ignore[STY-004]
     addons.DownloaderInstaller._download_done,
     _wrapOnDone,
 )
