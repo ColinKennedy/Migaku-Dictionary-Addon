@@ -1,10 +1,3 @@
-[tool.black]
-exclude = '''
-(
-    src/vendors/.*
-)
-'''
-
 [tool.isort]
 skip = [
     "src/vendors",
@@ -17,6 +10,6 @@ extend-exclude = ["src/vendors"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W"]
-# black decides line lengths.
+# ruff format decides line lengths.
 ignore = ["E501"]
 

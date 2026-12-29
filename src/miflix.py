@@ -47,7 +47,6 @@ def _getNextBatchOfCards(
 
 
 class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unused-ignore]
-
     def __init__(
         self,
         application: _MigakuHTTPServer,
@@ -74,8 +73,10 @@ class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unuse
             self.application._removeCondensedAudioInProgressMessage
         )
         suffix = ""
+
         if utils.is_win:
             suffix = ".exe"
+
         self.ffmpeg = os.path.join(
             self.addonDirectory, "user_files", "ffmpeg", "ffmpeg" + suffix
         )
@@ -99,7 +100,6 @@ class _MigakuHTTPHandler(tornado.web.RequestHandler):  # type: ignore[misc,unuse
 
 
 class _ImportHandler(_MigakuHTTPHandler):
-
     def get(self) -> None:
         self.finish("ImportHandler")
 
@@ -109,15 +109,19 @@ class _ImportHandler(_MigakuHTTPHandler):
     def removeTempFiles(self) -> None:
         tmpdir = self.tempDirectory
         filelist = [f for f in os.listdir(tmpdir)]
+
         for f in filelist:
             path = os.path.join(tmpdir, f)
+
             try:
                 os.remove(path)
             except BaseException:
                 innerDirFiles = [df for df in os.listdir(path)]
+
                 for df in innerDirFiles:
                     innerPath = os.path.join(path, df)
                     os.remove(innerPath)
+
                 os.rmdir(path)
 
     def condenseAudioUsingFFMPEG(
@@ -127,6 +131,7 @@ class _ImportHandler(_MigakuHTTPHandler):
         config: typer.Configuration,
     ) -> None:
         wavDir = os.path.join(self.tempDirectory, timestamp)
+
         if os.path.exists(wavDir):
             config = self.getConfig()
             mp3dir = config.get("condensedAudioDirectory")
@@ -140,8 +145,10 @@ class _ImportHandler(_MigakuHTTPHandler):
             wavListFile = open(wavListFilePath, "w+")
             filename = self.cleanFilename(filename + "\n") + "-condensed.mp3"
             mp3path = os.path.join(mp3dir, filename)
+
             for wav in wavs:
                 wavListFile.write("file '{}'\n".format(os.path.join(wavDir, wav)))
+
             wavListFile.close()
             import subprocess
 
@@ -161,13 +168,16 @@ class _ImportHandler(_MigakuHTTPHandler):
                 ]
             )
             self.removeTempFiles()
+
             if not config.get("disableCondensed", False):
-                self.alert(textwrap.dedent(f"""\
+                self.alert(
+                    textwrap.dedent(f"""\
                         A Condensed Audio File has been generated.
 
-                        The file: "{filename or '<No filename found>'}"
+                        The file: "{filename or "<No filename found>"}"
                         has been created in dir: {mp3dir}
-                        """))
+                        """)
+                )
 
     def cleanFilename(self, filename: str) -> str:
         return re.sub(r"[\n:'\":/\|?*><!]", "", filename).strip()
@@ -231,6 +241,7 @@ class _ImportHandler(_MigakuHTTPHandler):
                 cards = json.loads(raw_cards)
                 thread.handleBulkTextExport(cards)
                 self.finish("Bulk Text Export")
+
                 return
 
             else:
@@ -240,11 +251,14 @@ class _ImportHandler(_MigakuHTTPHandler):
                 ):
                     self._removeCondensedAudioInProgressMessage()
                     self.finish("Exporting was cancelled.")
+
                     return
+
                 if previousBulkTimeStamp != timestamp or not bulk:
                     self.application.settings["previousBulkTimeStamp"] = timestamp
                     self._removeCondensedAudioInProgressMessage()
                     global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = False
+
                 condensedAudio = self.parseBoolean(
                     self.get_body_argument("condensedAudio", default=None)
                 )
@@ -254,6 +268,7 @@ class _ImportHandler(_MigakuHTTPHandler):
 
                 if condensedAudio:
                     mp3dir = config.get("condensedAudioDirectory", False)
+
                     if not mp3dir:
                         self.alert(
                             'You must specify a Condensed Audio Save Location.\n\nYou can do this by:\n1. Navigating to Migaku->Dictionary Settings in Anki\'s menu bar.\n2. Clicking "Choose Directory" for the "Condensed Audio Save Location"  in the bottom right of the settings window.'
@@ -275,6 +290,7 @@ class _ImportHandler(_MigakuHTTPHandler):
                         global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = True
                         self._removeCondensedAudioInProgressMessage()
                         self.finish("FFMPEG not installed.")
+
                     return
                 else:
                     audioFileName = self.handleAudioFileInRequestAndReturnFilename(
@@ -293,6 +309,7 @@ class _ImportHandler(_MigakuHTTPHandler):
                     )
                     unknownWords = json.loads(raw_unknown_words)
                     imageFileName: typing.Optional[str] = None
+
                     if "image" in self.request.files:
                         imageFile = self.request.files["image"][0]
                         imageFileName = imageFile["filename"]
@@ -301,6 +318,7 @@ class _ImportHandler(_MigakuHTTPHandler):
                             raise RuntimeError(f'Image File "{imageFile}" has no name.')
 
                         self.copyFileToTempDir(imageFile, imageFileName)
+
                     cardToExport: typer.Card = {
                         "primary": primary,
                         "secondary": secondary,
@@ -312,7 +330,9 @@ class _ImportHandler(_MigakuHTTPHandler):
                     }
                     thread.handleExtensionCardExport(cardToExport)
                     self.finish("Card Exported")
+
                     return
+
         self.finish("Invalid Request")
 
     def handleAudioFileInRequestAndReturnFilename(
@@ -362,7 +382,6 @@ class _ImportHandler(_MigakuHTTPHandler):
 
 
 class _LearningStatusHandler(_MigakuHTTPHandler):
-
     def get(self) -> None:
         self.finish("LearningStatusHandler")
 
@@ -404,6 +423,7 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
         matches = re.findall(pattern, templateSide)
         fields = self.getCleanedFieldArray(matches)
         fieldsOrdinates = self.getFieldOrdinates(fields, fieldOrdinatesDict)
+
         return fieldsOrdinates
 
     def getFieldOrdinates(
@@ -412,15 +432,19 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
         fieldOrdinates: dict[str, str],
     ) -> list[str]:
         ordinates: list[str] = []
+
         for field in fields:
             if field in fieldOrdinates:
                 ordinates.append(fieldOrdinates[field])
+
         return ordinates
 
     def getCleanedFieldArray(self, fields: typing.Iterable[str]) -> list[str]:
         noDupes: list[str] = []
+
         for field in fields:
             fieldName = self.getCleanedFieldName(field).strip()
+
             if fieldName not in noDupes and fieldName not in [
                 "FrontSide",
                 "Tags",
@@ -430,22 +454,27 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
                 "Card",
             ]:
                 noDupes.append(fieldName)
+
         return noDupes
 
     def getCleanedFieldName(self, field: str) -> str:
         if ":" in field:
             split = field.split(":")
+
             return split[len(split) - 1]
+
         return field
 
     def fetchModelsAndTemplates(self) -> str:
         modelData = {}
         models = self.mw.col.models.all()
+
         for idx, model in enumerate(models):
             mid = str(model["id"])
             templates = model["tmpls"]
             templateArray = []
             fieldOrdinates = self.getFieldOrdinateDictionary(model["flds"])
+
             for template in templates:
                 frontFields = self.getFields(template["qfmt"], fieldOrdinates)
                 name = template["name"]
@@ -458,24 +487,27 @@ class _LearningStatusHandler(_MigakuHTTPHandler):
                         "name": name,
                     }
                 )
+
             if mid not in modelData:
                 modelData[mid] = {
                     "templates": templateArray,
                     "fields": fieldOrdinates,
                     "name": model["name"],
                 }
+
         return json.dumps(modelData)
 
     def getCards(self, start: _PseudoNumber, incrementor: _PseudoNumber) -> str:
         cards = _getNextBatchOfCards(self.mw.col, start, incrementor)
         bracketPattern = "\\[[^]\n]*?\\]"
+
         for card in cards:
             card[1] = re.sub(bracketPattern, "", card[1])
+
         return json.dumps(cards)
 
 
 class _SearchHandler(_MigakuHTTPHandler):
-
     def get(self) -> None:
         self.finish("SearchHandler")
 
@@ -493,7 +525,6 @@ class _SearchHandler(_MigakuHTTPHandler):
 
 
 class _MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ignore]
-
     PROTOCOL_VERSION = 2
 
     def __init__(self, thread: _MigakuServerThread, mw: main.AnkiQt) -> None:
@@ -532,17 +563,19 @@ class _MigakuHTTPServer(tornado.web.Application):  # type: ignore[misc,unused-ig
             self.alert(
                 "Your Migaku Dictionary Version is newer than and incompatible with your Immerse with Migaku Browser Extension installation. Please ensure you are using the latest version of the add-on and extension to resolve this issue."
             )
+
             return False
         elif version > self.PROTOCOL_VERSION:
             self.alert(
                 "Your Immerse with Migaku Browser Extension Version is newer than and incompatible with this Migaku Dictionary installation. Please ensure you are using the latest version of the add-on and extension to resolve this issue."
             )
+
             return False
+
         return True
 
 
 class _MigakuServerThread(qt.QThread):
-
     alertUser = qt.pyqtSignal(str)
     exportingCondensed = qt.pyqtSignal()
     notExportingCondensed = qt.pyqtSignal()
@@ -570,6 +603,7 @@ class _MigakuServerThread(qt.QThread):
 def _addCondensedAudioInProgressMessage() -> None:
     title = miutils.get_main_window().windowTitle()
     msg = " (Condensed Audio Exporting in Progress)"
+
     if msg not in title:
         miutils.get_main_window().setWindowTitle(title + msg)
 
@@ -577,6 +611,7 @@ def _addCondensedAudioInProgressMessage() -> None:
 def _removeCondensedAudioInProgressMessage() -> None:
     title = miutils.get_main_window().windowTitle()
     msg = " (Condensed Audio Exporting in Progress)"
+
     if msg in title:
         miutils.get_main_window().setWindowTitle(title.replace(msg, ""))
 

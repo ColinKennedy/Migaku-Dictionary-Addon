@@ -81,8 +81,10 @@ class DictDB:
             "SELECT duplicateHeader, termHeader  FROM dictnames WHERE dictname=?",
             (name,),
         )
+
         try:
             duplicateHeader, termHeader = self._c.fetchone()
+
             return duplicateHeader, json.loads(termHeader)
         except BaseException:
             return None
@@ -111,11 +113,13 @@ class DictDB:
     ) -> str:
 
         toQuery = ""
+
         for idx, _ in enumerate(terms):
             if idx == 0:
                 toQuery += " " + col + " " + op + " ? "
             else:
                 toQuery += " OR " + col + " " + op + " ? "
+
         return toQuery
 
     def _applySearchType(self, terms: list[str], sT: typer.SearchTerm) -> None:
@@ -175,16 +179,22 @@ class DictDB:
                 if term.endswith(c["inflected"]):
                     for x in c["dict"]:
                         deinflected = self._rreplace(term, c["inflected"], x, 1)
+
                         if "prefix" in c:
                             prefix = c["prefix"]
+
                             if deinflected.startswith(prefix):
                                 deprefixedDeinflected = deinflected[len(prefix) :]
+
                                 if deprefixedDeinflected not in deconjugations:
                                     deconjugations.append(deprefixedDeinflected)
+
                         if deinflected not in deconjugations:
                             deconjugations.append(deinflected)
+
         deconjugations = list(filter(lambda x: len(x) > 1, deconjugations))
         deconjugations = list(set(deconjugations))
+
         return terms + deconjugations
 
     def _dropTables(self, text: str) -> None:
@@ -193,6 +203,7 @@ class DictDB:
             (text,),
         )
         dicts = self._c.fetchall()
+
         for name in dicts:
             self._c.execute("DROP TABLE " + name[0] + " ;")
 
@@ -214,6 +225,7 @@ class DictDB:
                 + " ;",
                 termTuple,
             )
+
             return self._c.fetchall()
         except BaseException:
             return []
@@ -223,6 +235,7 @@ class DictDB:
 
     def _rreplace(self, s: str, old: str, new: str, occurrence: int) -> str:
         li = s.rsplit(old, occurrence)
+
         return new.join(li)
 
     def _resultToDict(self, r: _DictionaryResultTuple) -> typer.DictionaryResult:
@@ -396,14 +409,17 @@ class DictDB:
         totalDefs = 0
         defEx = self._getDefEx(sT)
         op = "LIKE"
+
         if defEx:
             column = "definition"
         elif sT == "Pronunciation":
             column = "pronunciation"
         else:
             column = "term"
+
         if sT == "Exact":
             op = "="
+
         terms = [term]
         terms.append(term.lower())
         terms.append(term.capitalize())
@@ -413,9 +429,11 @@ class DictDB:
         for dic in group:
             if dic["dict"] == "Google Images":
                 known_dictionaries.add("Google Images")
+
                 continue
             elif dic["dict"] == "Forvo":
                 known_dictionaries.add("Forvo")
+
                 continue
 
             if deinflect:
@@ -444,27 +462,37 @@ class DictDB:
                 for r in allRs:
                     totalDefs += 1
                     dictRes.append(self._resultToDict(r))
+
                     if totalDefs >= maxDefs:
                         results[self.cleanDictName(dic["dict"])] = dictRes
+
                         return results, known_dictionaries
+
                 results[self.cleanDictName(dic["dict"])] = dictRes
             elif not defEx and not sT == "Pronunciation":
                 columns = ["altterm", "pronunciation"]
+
                 for col in columns:
                     toQuery = self._getQueryCriteria(col, terms, op)
                     termTuple = tuple(terms)
                     allRs = self._executeSearch(
                         dic["dict"], toQuery, dictLimit, termTuple
                     )
+
                     if len(allRs) > 0:
                         for r in allRs:
                             totalDefs += 1
                             dictRes.append(self._resultToDict(r))
+
                             if totalDefs >= maxDefs:
                                 results[self.cleanDictName(dic["dict"])] = dictRes
+
                                 return results, known_dictionaries
+
                         results[self.cleanDictName(dic["dict"])] = dictRes
+
                         break
+
         return results, known_dictionaries
 
     def getDefForMassExp(
@@ -548,13 +576,16 @@ class DictDB:
     def getDupHeaders(self) -> typing.Optional[dict[str, int]]:
         # TODO: @ColinKennedy - the dict value might be int or bool. Not sure.
         self._c.execute("SELECT dictname, duplicateHeader FROM dictnames")
+
         # TODO: Remove try/except
         try:
             dictHeaders = self._c.fetchall()
             results: dict[str, int] = {}
+
             if len(dictHeaders) > 0:
                 for r in dictHeaders:
                     results[r[0]] = r[1]
+
                 return results
         except BaseException:
             return None
@@ -570,6 +601,7 @@ class DictDB:
 
     def getTermHeaders(self) -> typing.Optional[dict[str, _DictionaryHeader]]:
         self._c.execute("SELECT dictname, termHeader FROM dictnames")
+
         # TODO: Remove try/except
         try:
             dictHeaders = typing.cast(list[tuple[str, str]], self._c.fetchall())
@@ -591,6 +623,7 @@ class DictDB:
 
     def getAddType(self, name: str) -> typing.Optional[typer.AddType]:
         self._c.execute("SELECT addtype FROM dictnames WHERE dictname=?", (name,))
+
         # TODO: Remove try/except
         try:
             (addType,) = self._c.fetchone()

@@ -16,7 +16,6 @@ if typing.TYPE_CHECKING:
 
 
 class HistoryModel(qt.QAbstractTableModel):
-
     # TODO: @ColinKennedy fix the cyclic dependency (midict -> history -> midict.DictInterface) later
     def __init__(
         self,
@@ -123,6 +122,7 @@ class HistoryModel(qt.QAbstractTableModel):
         del self.history[position : position + rows]
         self.endRemoveRows()
         self.dictInt.saveHistory()
+
         return True
 
 
@@ -158,6 +158,7 @@ class HistoryBrowser(qt.QWidget):
         hbox.addWidget(self.clearHistory)
         vbox.addLayout(hbox)
         vbox.setContentsMargins(2, 2, 2, 2)
+
         return vbox
 
     def _deleteHistory(self) -> None:
@@ -200,6 +201,7 @@ class HistoryBrowser(qt.QWidget):
                 self.tableView.setStyleSheet(self.dictInt.getMacTableStyle())
             else:
                 self.tableView.setStyleSheet("")
+
             self.setPalette(self.dictInt.ogPalette)
         else:
             self.setPalette(self.dictInt.nightPalette)

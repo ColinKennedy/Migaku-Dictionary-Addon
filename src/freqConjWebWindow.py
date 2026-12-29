@@ -11,7 +11,6 @@ _addon_path = os.path.dirname(__file__)
 
 
 class FreqConjWebWindow(qt.QDialog):
-
     class Mode(enum.Enum):
         Freq = (0,)
         Conj = (1,)
@@ -121,6 +120,7 @@ class FreqConjWebWindow(qt.QDialog):
             )
         else:
             msg = 'Imported conjugation data for "%s".' % self._dst_lang
+
         qt.QMessageBox.information(self, self.windowTitle(), msg)
 
         self.accept()

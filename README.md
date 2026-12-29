@@ -33,9 +33,9 @@ See [AGENTS.md](./AGENTS.md) for full details.
 
 ```sh
 python -m pip install tox      # one-time setup
-tox -e check-black             # check formatting
+tox -e check-ruff              # lint and check formatting
 tox -e check-isort             # check import order
-tox -e black && tox -e isort   # auto-format
+tox -e format && tox -e isort   # auto-format
 tox -e mypy-anki2404           # type-check against Anki 24.04
 tox -e mypy-anki2609           # type-check against Anki 26.09.4
 tox -e test-anki2404           # tests on Anki 24.04

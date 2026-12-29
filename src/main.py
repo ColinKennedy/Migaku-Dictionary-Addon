@@ -124,15 +124,19 @@ def _window_loaded() -> None:
         # on a fresh install. Other modules also write into it.
         os.makedirs(tmpdir, exist_ok=True)
         filelist = [f for f in os.listdir(tmpdir)]
+
         for f in filelist:
             path = os.path.join(tmpdir, f)
+
             try:
                 os.remove(path)
             except BaseException:
                 innerDirFiles = [df for df in os.listdir(path)]
+
                 for df in innerDirFiles:
                     innerPath = os.path.join(path, df)
                     os.remove(innerPath)
+
                 os.rmdir(path)
 
     removeTempFiles()
@@ -156,6 +160,7 @@ def _window_loaded() -> None:
             else:
                 img = typing.cast(tuple[str, str], img)
                 dictionary.dict.exportImage(img)
+
             showCardExporterWindow()
 
     def _initialize_dictionary_if_needed() -> midict.DictInterface:
@@ -389,6 +394,7 @@ def _window_loaded() -> None:
                 dictName = database.cleanDictName(d)
                 dictDict[dictName] = d
                 tempdicts.append(dictName)
+
             tempdicts.append("Google Images")
             tempdicts.append("Forvo")
             dicts.addItems(sorted(tempdicts))
@@ -470,19 +476,26 @@ def _window_loaded() -> None:
             generateWidget.setLayout(layout)
             config = _get_configuration()
             savedPreferences = config.get("massGenerationPreferences")
+
             if savedPreferences:
                 if dicts.findText(savedPreferences["dict1"]) != -1:
                     dicts.setCurrentText(savedPreferences["dict1"])
+
                 if dict2.findText(savedPreferences["dict2"]) != -1:
                     dict2.setCurrentText(savedPreferences["dict2"])
+
                 if dict3.findText(savedPreferences["dict3"]) != -1:
                     dict3.setCurrentText(savedPreferences["dict3"])
+
                 if origin.findText(savedPreferences["origin"]) != -1:
                     origin.setCurrentText(savedPreferences["origin"])
+
                 if destination.findText(savedPreferences["destination"]) != -1:
                     destination.setCurrentText(savedPreferences["destination"])
+
                 addType.setCurrentText(savedPreferences["addType"])
                 howMany.setValue(savedPreferences["limit"])
+
             generateWidget.exec()
         else:
             miutils.miInfo(
@@ -572,6 +585,7 @@ def _window_loaded() -> None:
 
                 tresults: list[str] = []
                 dCount = 0
+
                 for dictN in dictNs:
                     if dictN == "Google Images":
                         tresults.append(google_imager.export_images(term, howMany))
@@ -669,6 +683,7 @@ def _window_loaded() -> None:
                         )
 
                     dictionary.dict.setCurrentEditor(self, target)
+
         ogReroute(self, cmd)
 
     # NOTE: Anki can have more than one editor class (e.g. ``Editor`` and ``NewEditor``).
@@ -823,7 +838,10 @@ def _window_loaded() -> None:
             parent.editor, target=migaku_search.getTarget(pName) or ""
         )
 
-    tagedit.TagEdit.focusInEvent = hooks.wrap(tagedit.TagEdit.focusInEvent, announceParent)  # type: ignore[method-assign]
+    tagedit.TagEdit.focusInEvent = hooks.wrap(  # type: ignore[method-assign]
+        tagedit.TagEdit.focusInEvent, announceParent
+    )
+
     for editor_class in editor_compat.editor_classes():
         editor_class.setupWeb = hooks.wrap(
             editor_class.setupWeb, addEditorFunctionality

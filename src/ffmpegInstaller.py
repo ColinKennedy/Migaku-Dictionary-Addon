@@ -14,7 +14,6 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class FFMPEGInstaller:
-
     def __init__(self, mw: main.AnkiQt) -> None:
         super().__init__()
 
@@ -22,6 +21,7 @@ class FFMPEGInstaller:
         self._addonPath = os.path.dirname(__file__)
         self._ffmpegDir = os.path.join(self._addonPath, "user_files", "ffmpeg")
         self._ffmpegFilename = "ffmpeg"
+
         # TODO: @ColinKennedy download these sources elsewhere
         if utils.is_win:
             self._ffmpegFilename += ".exe"
@@ -30,6 +30,7 @@ class FFMPEGInstaller:
             self._downloadURL = "http://dicts.migaku.io/ffmpeg/linux"
         elif utils.is_mac:
             self._downloadURL = "http://dicts.migaku.io/ffmpeg/macos"
+
         self._ffmpegPath = os.path.join(self._ffmpegDir, self._ffmpegFilename)
         self._tempPath = os.path.join(self._addonPath, "temp", "ffmpeg")
 
@@ -78,9 +79,11 @@ class FFMPEGInstaller:
 
     def _downloadFFMPEG(self) -> bool:
         progressWidget: typing.Optional[qt.QWidget] = None
+
         try:
             with requests.get(self._downloadURL, stream=True) as ffmpegRequest:
                 ffmpegRequest.raise_for_status()
+
                 with open(self._tempPath, "wb") as ffmpegFile:
                     downloadingText = "Downloading FFMPEG...\n{}kb of {}kb downloaded."
                     total = int(ffmpegRequest.headers["Content-Length"])
@@ -94,10 +97,12 @@ class FFMPEGInstaller:
                     )
                     bar.setMaximum(total)
                     lastUpdated: typing.Union[float, int] = 0
+
                     for chunk in ffmpegRequest.iter_content(chunk_size=8192):
                         if chunk:
                             downloadedSoFar += len(chunk)
                             roundedValue = _roundToKb(downloadedSoFar)
+
                             if roundedValue - lastUpdated > 500:
                                 lastUpdated = roundedValue
                                 bar.setValue(downloadedSoFar)
@@ -105,14 +110,18 @@ class FFMPEGInstaller:
                                     downloadingText.format(roundedValue, roundedTotal)
                                 )
                                 self._mw.app.processEvents()
+
                             ffmpegFile.write(chunk)
 
                 self._closeProgressBar(progressWidget)
+
             return True
         except Exception:
             _LOGGER.exception("Unabled to download FFMPEG.")
+
             if progressWidget:
                 self._closeProgressBar(progressWidget)
+
             return False
 
     def _makeExecutable(self) -> bool:
@@ -123,6 +132,7 @@ class FFMPEGInstaller:
                 os.chmod(self._ffmpegPath, st.st_mode | stat.S_IEXEC)
             except BaseException:
                 return False
+
         return True
 
     def _removeFailedInstallation(self) -> None:
@@ -149,6 +159,7 @@ class FFMPEGInstaller:
 
     def installFFMPEG(self) -> None:
         config = self._get_configuration()
+
         if (
             config["mp3Convert"] or config["failedFFMPEGInstallation"]
         ) and not os.path.exists(self._ffmpegPath):
@@ -162,10 +173,13 @@ class FFMPEGInstaller:
             progressBar.setMaximum(3)
             progressBar.setValue(currentStep)
             _LOGGER.info("Downloading FFMPEG.")
+
             if not self._downloadFFMPEG():
                 _LOGGER.error("Could not download FFMPEG.")
                 self._couldNotInstall()
+
                 return
+
             try:
                 _LOGGER.info("Unzipping FFMPEG.")
                 currentStep += 1
@@ -175,14 +189,18 @@ class FFMPEGInstaller:
                     "Unzipping FFMPEG.\n" + stepText.format(currentStep, totalSteps)
                 )
                 self._unzipFFMPEG()
+
                 if not self._makeExecutable():
                     _LOGGER.error("FFMPEG could not be made executable.")
                     self._removeFailedInstallation()
                     self._couldNotInstall()
+
                     return
+
                 if config["failedFFMPEGInstallation"]:
                     self._toggleMP3Conversion(True)
                     self._toggleFailedInstallation(False)
+
                 _LOGGER.info("Successfully installed FFMPEG.")
             except Exception:
                 currentStep += 1

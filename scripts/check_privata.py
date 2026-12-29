@@ -14,9 +14,12 @@ def main():
         root = Path(temp)
         package = root / "src"
         shutil.copytree(
-            ROOT / "src", package, ignore=shutil.ignore_patterns("vendors", "__pycache__")
+            ROOT / "src",
+            package,
+            ignore=shutil.ignore_patterns("vendors", "__pycache__"),
         )
         shutil.copy2(ROOT / "tach.toml", root / "tach.toml")
+
         return subprocess.call([sys.executable, "-m", "privata", str(root)])
 
 

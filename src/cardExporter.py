@@ -298,6 +298,7 @@ class CardExporter:
 
     def _restoreSizePos(self) -> None:
         sizePos = self._config["exporterSizePos"]
+
         if sizePos:
             self.scrollArea.resize(sizePos[2], sizePos[3])
             self.scrollArea.move(sizePos[0], sizePos[1])
@@ -337,6 +338,7 @@ class CardExporter:
 
         model["did"] = int(did)
         ret = note.dupeOrEmpty()
+
         if ret == 1:
             if not miutils.miAsk(
                 "Your note's sorting field will be empty with this configuration. Would you like to continue?",
@@ -344,6 +346,7 @@ class CardExporter:
                 self._dictInt.nightModeToggler.day,
             ):
                 return False
+
         if "{{cloze:" in model["tmpls"][0]["qfmt"]:
             if not self._mw.col.models._availClozeOrds(
                 model, note.joined_fields(), False
@@ -355,17 +358,23 @@ class CardExporter:
                     self._dictInt.nightModeToggler.day,
                 ):
                     return False
+
         cards = self._mw.col.addNote(note)
+
         if not cards:
             miutils.miInfo(
-                ("""\
+                (
+                    """\
 The current input and template combination \
 will lead to a blank card and therefore has not been added. \
-Please review your template and notetype combination."""),
+Please review your template and notetype combination."""
+                ),
                 level="wrn",
                 day=self._dictInt.nightModeToggler.day,
             )
+
             return False
+
         self._mw.col.save()
         self._mw.reset()
 
@@ -387,11 +396,14 @@ Please review your template and notetype combination."""),
         decks.sort()
         cb.addItems(decks)
         current = self._config["currentDeck"]
+
         if current and current in decks:
             cb.setCurrentText(current)
+
         cb.currentIndexChanged.connect(
             lambda: self._dictInt.writeConfig("currentDeck", cb.currentText())
         )
+
         return cb
 
     def _initHandlers(self) -> None:
@@ -435,15 +447,19 @@ Please review your template and notetype combination."""),
         unspecifiedDefinitionField = template["unspecified"]
         specificFields = template["specific"]
         dictionaries: list[typer.DictionaryConfiguration] = []
+
         for setting in self._definitionSettings:
             dictName = setting["name"]
+
             if dictName in dictToTable:
                 table = dictToTable[dictName]
                 limit = setting["limit"]
                 targetField = unspecifiedDefinitionField
+
                 for specificField, specificDictionaries in specificFields.items():
                     if dictName in specificDictionaries:
                         targetField = specificField
+
                 dictionaries.append(
                     {
                         "tableName": table,
@@ -461,6 +477,7 @@ Please review your template and notetype combination."""),
         if self._imgPath and self._imgName:
             if os.path.exists(self._imgPath):
                 path = os.path.join(self._mw.col.media.dir(), self._imgName)
+
                 if not os.path.exists(path):
                     shutil.copyfile(self._imgPath, path)
 
@@ -470,19 +487,25 @@ Please review your template and notetype combination."""),
     def _getDictionaryEntries(self, dictionary: str) -> list[str]:
         finList: list[str] = []
         idxs: list[int] = []
+
         for idx, defList in enumerate(self._definitionList):
             if defList.dictionary == dictionary:
                 finList.append(defList.field)
                 idxs.append(idx)
+
         idxs.reverse()
+
         for idx in idxs:
             self._definitionList.pop(idx)
+
         return finList
 
     def _emptyValueIfEmptyHtml(self, value: str) -> str:
         pattern = r"(?:<[^<]+?>)"
+
         if re.sub(pattern, "", value) == "":
             return ""
+
         return value
 
     def _getFieldsValues(
@@ -495,69 +518,94 @@ Please review your template and notetype combination."""),
         fields: dict[str, list[str]] = {}
         sentenceText = self._cleanHTML(self._sentenceLE.toHtml())
         sentenceText = self._emptyValueIfEmptyHtml(sentenceText)
+
         if sentenceText != "":
             sentenceField = t["sentence"]
+
             if sentenceField != "Don't Export":
                 if self._fieldValid(sentenceField):
                     fields[sentenceField] = [sentenceText]
+
         secondaryText = self._cleanHTML(self._secondaryLE.toHtml())
         secondaryText = self._emptyValueIfEmptyHtml(secondaryText)
+
         if secondaryText != "" and "secondary" in t:
             secondaryField = t["secondary"]
+
             if secondaryField != "Don't Export":
                 if secondaryField and self._fieldValid(secondaryField):
                     fields[secondaryField] = [secondaryText]
+
         notesText = self._cleanHTML(self._notesLE.toHtml())
         notesText = self._emptyValueIfEmptyHtml(notesText)
+
         if notesText != "" and "notes" in t:
             notesField = t["notes"]
+
             if notesField != "Don't Export":
                 if self._fieldValid(notesField):
                     fields[notesField] = [notesText]
+
         wordText = self._wordLE.text()
+
         if wordText != "":
             wordField = t["word"]
+
             if wordField != "Don't Export":
                 if self._fieldValid(wordField):
                     if wordField not in fields:
                         fields[wordField] = [wordText]
                     else:
                         fields[wordField].append(wordText)
+
         tagsText = self._tagsLE.text()
+
         if tagsText != "":
             tagsField = tagsText
+
         imgText = self._imageMap.text()
+
         if imgText != "No Image Selected" and self._imgName:
             imgField = t["image"]
+
             if imgField != "Don't Export":
                 imgTag = '<img src="' + self._imgName + '">'
+
                 if self._fieldValid(imgField):
                     if imgField not in fields:
                         fields[imgField] = [imgTag]
                     else:
                         fields[imgField].append(imgTag)
+
         audioText = self._imageMap.text()
+
         if audioText != "No Audio Selected" and "audio" in t and self._audioTag:
             audioField = t["audio"]
+
             if audioField != "Don't Export":
                 if self._fieldValid(audioField):
                     if audioField not in fields:
                         fields[audioField] = [self._audioTag]
                     else:
                         fields[audioField].append(self._audioTag)
+
         specific = t["specific"]
+
         for field in specific:
             for dictionary in specific[field]:
                 if field not in fields:
                     fields[field] = self._getDictionaryEntries(dictionary)
                 else:
                     fields[field] += self._getDictionaryEntries(dictionary)
+
         unspecified = t["unspecified"]
+
         for idx, defList in enumerate(self._definitionList):
             if unspecified not in fields:
                 fields[unspecified] = [defList.field]
             else:
                 fields[unspecified].append(defList.field)
+
         return fields, imgField, audioField, tagsField
 
     def _clearCurrent(self) -> None:
@@ -608,6 +656,7 @@ Please review your template and notetype combination."""),
         )
         definitions.setColumnWidth(2, 40)
         tableHeader.hide()
+
         return definitions
 
     def _getConfig(self) -> typer.Configuration:
@@ -703,8 +752,10 @@ Please review your template and notetype combination."""),
         cb.currentIndexChanged.connect(
             lambda: self._dictInt.writeConfig("currentTemplate", cb.currentText())
         )
+
         if current and current in self._templates:
             cb.setCurrentText(current)
+
         return cb
 
     def _removeImgs(self, imgs: str) -> None:
@@ -727,12 +778,14 @@ Please review your template and notetype combination."""),
         for idx, entry in enumerate(self._definitionList):
             if entry.dictionary == "Google Images" and entry.images == imgs:
                 self._definitionList.pop(idx)
+
                 break
 
     def _moveAudioToMediaFolder(self) -> None:
         if self._audioPath and self._audioName:
             if os.path.exists(self._audioPath):
                 path = os.path.join(self._mw.col.media.dir(), self._audioName)
+
                 if not os.path.exists(path):
                     shutil.copyfile(self._audioPath, path)
 
@@ -744,6 +797,7 @@ Please review your template and notetype combination."""),
         for idx, entry in enumerate(self._definitionList):
             if entry.dictionary == dictName and entry.short_definition == shortDef:
                 self._definitionList.pop(idx)
+
                 break
 
     def _removeDefinition(self) -> None:
@@ -834,8 +888,10 @@ Please review your template and notetype combination."""),
         if self._definitionSettings:
             howManys = [howMany1, howMany2, howMany3]
             dicts = [dict1, dict2, dict3]
+
             for idx, setting in enumerate(self._definitionSettings):
                 dictName = setting["name"]
+
                 if dictName in dictToTable:
                     limit = setting["limit"]
                     dicts[idx].setCurrentText(dictName)
@@ -930,6 +986,7 @@ Please review your template and notetype combination."""),
         sentence = card["primary"]
         word = ""
         unknowns = card["unknownWords"]
+
         if unknowns:
             word = unknowns[0]
 
@@ -937,29 +994,36 @@ Please review your template and notetype combination."""),
             template = self._templates[templateName]
             noteType = template["noteType"]
             model = self._mw.col.models.by_name(noteType)
+
             if model:
                 note = notes.Note(self._mw.col, model)
                 modelFields = self._mw.col.models.field_names(model)
                 fieldsValues, tagsField = self._getFieldsValuesForTextCard(
                     template, word, sentence
                 )
+
                 if fieldsValues:
                     for field in fieldsValues:
                         if field in modelFields:
                             note[field] = template["separator"].join(
                                 fieldsValues[field]
                             )
+
                     did: typing.Optional[int] = None
                     deck = self._deckCB.currentText()
+
                     if deck in self._decks:
                         did = self._decks[deck]
+
                     if did:
                         if word and self._addDefinitionsCheckbox.isChecked():
                             note = self._automaticallyAddDefinitions(
                                 note, word, template
                             )
+
                         if self._exportJS:
                             note = self._dictInt.jHandler.attemptGenerate(note)
+
                         model["did"] = int(did)
                         self._mw.col.addNote(note)
                         self._mw.col.save()
@@ -974,34 +1038,44 @@ Please review your template and notetype combination."""),
     ) -> tuple[dict[str, list[str]], str]:
         tagsField = ""
         fields: dict[str, list[str]] = {}
+
         if sentenceText != "":
             sentenceField = t["sentence"]
+
             if sentenceField != "Don't Export":
                 if self._fieldValid(sentenceField):
                     fields[sentenceField] = [sentenceText]
+
         if wordText != "":
             wordField = t["word"]
+
             if wordField != "Don't Export":
                 if self._fieldValid(wordField):
                     if wordField not in fields:
                         fields[wordField] = [wordText]
                     else:
                         fields[wordField].append(wordText)
+
         tagsText = self._tagsLE.text()
+
         if tagsText != "":
             tagsField = tagsText
+
         return fields, tagsField
 
     def _addMediaCard(self, card: typer.Card) -> None:
         templateName = self._templateCB.currentText()
         word = ""
         unknowns = card["unknownWords"]
+
         if unknowns:
             word = unknowns[0]
+
         if templateName in self._templates:
             template = self._templates[templateName]
             noteType = template["noteType"]
             model = self._mw.col.models.by_name(noteType)
+
             if model:
                 note = notes.Note(self._mw.col, model)
                 modelFields = self._mw.col.models.field_names(model)
@@ -1017,15 +1091,20 @@ Please review your template and notetype combination."""),
                 for field in fieldsValues:
                     if field in modelFields:
                         note[field] = template["separator"].join(fieldsValues[field])
+
                 did: typing.Optional[int] = None
                 deck = self._deckCB.currentText()
+
                 if deck in self._decks:
                     did = self._decks[deck]
+
                 if did:
                     if word and self._addDefinitionsCheckbox.isChecked():
                         note = self._automaticallyAddDefinitions(note, word, template)
+
                     if self._exportJS:
                         note = self._dictInt.jHandler.attemptGenerate(note)
+
                     model["did"] = int(did)
                     self._mw.col.addNote(note)
                     self._mw.col.save()
@@ -1042,50 +1121,66 @@ Please review your template and notetype combination."""),
         audioFile = card["audio"]
         audio: typing.Optional[str] = None
         image: typing.Optional[str] = None
+
         if audioFile:
             audio = "[sound:" + audioFile + "]"
+
         if imageFile:
             image = imageFile
+
         imgField: typing.Optional[str] = None
         audioField: typing.Optional[str] = None
         tagsField = ""
         fields: dict[str, list[str]] = {}
+
         if sentenceText != "":
             sentenceField = t["sentence"]
+
             if sentenceField != "Don't Export":
                 if self._fieldValid(sentenceField):
                     fields[sentenceField] = [sentenceText]
+
         if secondaryText != "" and "secondary" in t:
             secondaryField = t["secondary"]
+
             if secondaryField and secondaryField != "Don't Export":
                 if self._fieldValid(secondaryField):
                     fields[secondaryField] = [secondaryText]
+
         if wordText != "":
             wordField = t["word"]
+
             if wordField != "Don't Export":
                 if self._fieldValid(wordField):
                     if wordField not in fields:
                         fields[wordField] = [wordText]
                     else:
                         fields[wordField].append(wordText)
+
         tagsText = self._tagsLE.text()
+
         if tagsText != "":
             tagsField = tagsText
+
         if image:
             imgField = t["image"]
             imgTag = '<img src="' + image + '">'
+
             if self._fieldValid(imgField):
                 if imgField not in fields:
                     fields[imgField] = [imgTag]
                 else:
                     fields[imgField].append(imgTag)
+
         if audio:
             audioField = t["audio"]
+
             if self._fieldValid(audioField):
                 if audioField not in fields:
                     fields[audioField] = [audio]
                 else:
                     fields[audioField].append(audio)
+
         return fields, tagsField
 
     def _getProgressBar(
@@ -1140,10 +1235,12 @@ Please review your template and notetype combination."""),
 
     def addCard(self) -> None:
         templateName = self._templateCB.currentText()
+
         if templateName in self._templates:
             template = self._templates[templateName]
             noteType = template["noteType"]
             model = self._mw.col.models.by_name(noteType)
+
             if model:
                 note = notes.Note(self._mw.col, model)
                 modelFields = self._mw.col.models.field_names(model)
@@ -1151,32 +1248,44 @@ Please review your template and notetype combination."""),
                     template
                 )
                 word = self._wordLE.text()
+
                 if not fieldsValues:
                     miutils.miInfo(
                         "The currently selected template and values will lead to an invalid card. Please try again.",
                         level="wrn",
                         day=self._dictInt.nightModeToggler.day,
                     )
+
                     return
+
                 for field in fieldsValues:
                     if field in modelFields:
                         note[field] = template["separator"].join(fieldsValues[field])
+
                 did = 0
                 deck = self._deckCB.currentText()
+
                 if deck in self._decks:
                     did = self._decks[deck]
+
                 if did:
                     if word and self._addDefinitionsCheckbox.isChecked():
                         note = self._automaticallyAddDefinitions(note, word, template)
+
                     if self._exportJS:
                         note = self._dictInt.jHandler.attemptGenerate(note)
+
                     if not self._addNote(note, did):
                         return
+
                 if imgField and imgField in modelFields:
                     self._moveImageToMediaFolder()
+
                 if audioField and audioField in modelFields:
                     self._moveAudioToMediaFolder()
+
                 self._clearCurrent()
+
                 return
             else:
                 miutils.miInfo(
@@ -1184,7 +1293,9 @@ Please review your template and notetype combination."""),
                     level="err",
                     day=self._dictInt.nightModeToggler.day,
                 )
+
                 return
+
         miutils.miInfo(
             "A card could not be added with this current configuration. Please ensure that your template is configured correctly for this collection.",
             level="err",
@@ -1193,18 +1304,23 @@ Please review your template and notetype combination."""),
 
     def addDefinition(self, dictName: str, word: str, definition: str) -> None:
         self.focusWindow()
+
         if len(definition) > 40:
             shortDef = definition.replace("<br>", " ")[:40] + "..."
         else:
             shortDef = definition.replace("<br>", " ")
+
         defEntry = _Definition(dictName, shortDef, definition, None)
+
         if defEntry in self._definitionList:
             miutils.miInfo(
                 "A card can not contain duplicate definitions.",
                 level="not",
                 day=self._dictInt.nightModeToggler.day,
             )
+
             return
+
         self._definitionList.append(defEntry)
         rc = self._definitions.rowCount()
         self._definitions.setRowCount(rc + 1)
@@ -1215,19 +1331,23 @@ Please review your template and notetype combination."""),
         deleteButton.clicked.connect(self._removeDefinition)
         self._definitions.setCellWidget(rc, 2, deleteButton)
         self._definitions.resizeRowsToContents()
+
         if self._wordLE.text() == "":
             self._wordLE.setText(word)
 
     def addImgs(self, word: str, imgs: str, thumbs: qt.QWidget) -> None:
         self.focusWindow()
         defEntry = _Definition("Google Images", None, imgs, imgs)
+
         if defEntry in self._definitionList:
             miutils.miInfo(
                 "A card cannot contain duplicate definitions.",
                 level="not",
                 day=self._dictInt.nightModeToggler.day,
             )
+
             return
+
         self._definitionList.append(defEntry)
         rc = self._definitions.rowCount()
         self._definitions.setRowCount(rc + 1)
@@ -1238,6 +1358,7 @@ Please review your template and notetype combination."""),
         deleteButton.clicked.connect(lambda: self._removeImgs(imgs))
         self._definitions.setCellWidget(rc, 2, deleteButton)
         self._definitions.resizeRowsToContents()
+
         if self._wordLE.text() == "":
             self._wordLE.setText(word)
 
@@ -1248,6 +1369,7 @@ Please review your template and notetype combination."""),
     def bulkMediaExport(self, card: typer.Card) -> None:
         if global_state.IS_BULK_MEDIA_EXPORT_CANCELLED:
             return
+
         if not self._bulkMediaExportProgressWindow:
             total = card["total"]
             importingMessage = "Importing {} of " + str(total) + " cards."
@@ -1262,6 +1384,7 @@ Please review your template and notetype combination."""),
                 + str(self._bulkMediaExportProgressWindow.getTotal())
                 + " cards."
             )
+
         self._addMediaCard(card)
 
         # TODO: @ColinKennedy remove this try/except later
@@ -1272,7 +1395,9 @@ Please review your template and notetype combination."""),
             ):
                 if self._bulkMediaExportProgressWindow:
                     self._closeProgressBar(self._bulkMediaExportProgressWindow)
+
                 return
+
             self._bulkMediaExportProgressWindow.currentValue += 1
             self._bulkMediaExportProgressWindow.setValue(
                 self._bulkMediaExportProgressWindow.currentValue
@@ -1319,6 +1444,7 @@ Please review your template and notetype combination."""),
             "Migaku Dictionary - Importing Text Cards", importingMessage.format(0)
         )
         progressWidget.setMaximum(total)
+
         for idx, card in enumerate(cards):
             if not self._bulkTextImporting:
                 miutils.miInfo(
@@ -1326,11 +1452,14 @@ Please review your template and notetype combination."""),
                         idx, total
                     )
                 )
+
                 return
+
             self._addTextCard(card)
             progressWidget.setValue(idx + 1)
             progressWidget.setText(importingMessage.format(idx + 1))
             self._mw.app.processEvents()
+
         self._bulkTextImporting = False
         self._closeProgressBar(progressWidget)
 
@@ -1344,6 +1473,7 @@ Please review your template and notetype combination."""),
     def exportImage(self, path: str, name: str) -> None:
         self._imgName = name
         self._imgPath = path
+
         if self._imageMap:
             self._imageMap.setText("")
             screenshot = qt.QPixmap(path)
@@ -1367,8 +1497,10 @@ Please review your template and notetype combination."""),
 
     def focusWindow(self) -> None:
         self.scrollArea.show()
+
         if self.scrollArea.windowState() == qt.Qt.WindowState.WindowMinimized:
             self.scrollArea.setWindowState(qt.Qt.WindowState.WindowNoState)
+
         self.scrollArea.setFocus()
         self.scrollArea.activateWindow()
 
@@ -1386,6 +1518,7 @@ Please review your template and notetype combination."""),
     def setColors(self) -> None:
         if self._dictInt.nightModeToggler.day:
             self.scrollArea.setPalette(self._dictInt.ogPalette)
+
             if utils.is_mac:
                 self._templateCB.setStyleSheet(self._dictInt.getMacComboStyle())
                 self._deckCB.setStyleSheet(self._dictInt.getMacComboStyle())
@@ -1396,12 +1529,14 @@ Please review your template and notetype combination."""),
                 self._definitions.setStyleSheet("")
         else:
             self.scrollArea.setPalette(self._dictInt.nightPalette)
+
             if utils.is_mac:
                 self._templateCB.setStyleSheet(self._dictInt.getMacNightComboStyle())
                 self._deckCB.setStyleSheet(self._dictInt.getMacNightComboStyle())
             else:
                 self._templateCB.setStyleSheet(self._dictInt.getComboStyle())
                 self._deckCB.setStyleSheet(self._dictInt.getComboStyle())
+
             self._definitions.setStyleSheet(self._dictInt.getTableStyle())
 
     def closeEvent(self, event: qt.QCloseEvent) -> None:

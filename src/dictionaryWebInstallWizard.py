@@ -17,7 +17,6 @@ _T = typing.TypeVar("_T")
 
 
 class _NoAutoSelectLineEdit(qt.QLineEdit):
-
     # TODO: @ColinKennedy - Do I need return bool?
     def focusInEvent(self, e: typing.Optional[qt.QFocusEvent]) -> None:
         super().focusInEvent(e)
@@ -26,7 +25,6 @@ class _NoAutoSelectLineEdit(qt.QLineEdit):
 
 
 class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
-
     INITIAL_SIZE = (600, 400)
 
     def __init__(
@@ -60,11 +58,11 @@ class DictionaryWebInstallWizard(migaku_wizard.MiWizard):
     @classmethod
     def execute_modal(cls, force_lang: typing.Optional[str] = None) -> int:
         wizard = cls(force_lang)
+
         return wizard.exec()
 
 
 class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
-
     def __init__(self, wizard: DictionaryWebInstallWizard) -> None:
         super(_ServerAskPage, self).__init__(wizard)
 
@@ -118,6 +116,7 @@ class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
                 "Make sure you are connected to the internet and the url you entered is valid."
                 % server_url_usr,
             )
+
             return False
 
         self.wizard.dictionary_index = index_data
@@ -127,7 +126,6 @@ class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
 
 
 class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
-
     def __init__(self, wizard: DictionaryWebInstallWizard) -> None:
         super(_DictionarySelectPage, self).__init__(wizard)
 
@@ -173,6 +171,7 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
                 continue
 
             text = name_en
+
             if name_native:
                 text += " (" + name_native + ")"
 
@@ -188,12 +187,14 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
             ) -> None:
                 for dictionary in dictionaries:
                     dictionary_name = dictionary["name"]
+
                     if not dictionary_name:
                         continue
 
                     dictionary_text = dictionary_name
 
                     dictionary_description = dictionary["description"]
+
                     if dictionary_description:
                         dictionary_text += " - " + dictionary_description
 
@@ -212,6 +213,7 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
                     continue
 
                 text = to_name_en
+
                 if to_name_native:
                     text += " (" + to_name_native + ")"
 
@@ -242,6 +244,7 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
                 typing.Optional[typer.DictionaryLanguageIndex],
                 lang_item.data(0, Qt.ItemDataRole.UserRole + 0),
             )
+
             if not language:
                 raise RuntimeError(f'Language "{lang_item}" has no language index.')
 
@@ -279,7 +282,6 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
 
 
 class _DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
-
     def __init__(
         self,
         wizard: DictionaryWebInstallWizard,
@@ -332,13 +334,17 @@ class _DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWiza
             )
         else:
             txt = ""
+
             for language in install_index:
                 txt += "<b>"
                 txt += language["name_en"]
+
                 if "name_native" in language:
                     txt += " (" + language["name_native"] + ")"
+
                 if force_lang:
                     txt += " into " + force_lang
+
                 txt += "</b><ul>"
 
                 if install_freq:
@@ -346,6 +352,7 @@ class _DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWiza
                         txt += "<li>Installing frequency data</li>"
                     else:
                         txt += "<li><b>No frequency data available</b></li>"
+
                 if install_conj:
                     if "conjugation_url" in language:
                         txt += "<li>Installing conjugation data</li>"
@@ -476,7 +483,6 @@ class _DictionaryInstallPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWiza
 
 
 class _InstallThread(qt.QThread):
-
     progress_update = qt.pyqtSignal(int)
     log_update = qt.pyqtSignal(str)
 
@@ -501,6 +507,7 @@ class _InstallThread(qt.QThread):
     def _construct_url(self, url: str) -> str:
         if not url.startswith("http"):
             return self._server_root + url
+
         return url
 
     def run(self) -> None:
@@ -513,9 +520,11 @@ class _InstallThread(qt.QThread):
 
         def update_dict_progress(amt: typing.Union[float, int]) -> None:
             progress = 0
+
             if num_dicts > 0:
                 progress = num_installed // num_dicts
                 progress += int(amt // num_dicts)
+
             progress_percent = round(progress * 100)
             self.progress_update.emit(progress_percent)
 
@@ -535,8 +544,10 @@ class _InstallThread(qt.QThread):
                 return
 
             lname = self._force_lang
+
             if not lname:
                 lname = language.get("name_en")
+
             if not lname:
                 continue
 
@@ -550,13 +561,16 @@ class _InstallThread(qt.QThread):
             # Install frequency data
             if self._install_freq:
                 furl = language.get("frequency_url")
+
                 if furl:
                     self.log_update.emit("Installing %s frequency data..." % lname)
                     furl = self._construct_url(furl)
                     dl_resp = client.get(furl)
+
                     if dl_resp.status_code == 200:
                         fdata = client.stream_content(dl_resp)
                         dst_path = os.path.join(freq_path, "%s.json" % lname)
+
                         with open(dst_path, "wb") as f:
                             f.write(fdata)
                     else:
@@ -567,13 +581,16 @@ class _InstallThread(qt.QThread):
             # Install conjugation data
             if self._install_conj:
                 curl = language.get("conjugation_url")
+
                 if curl:
                     self.log_update.emit("Installing %s conjugation data..." % lname)
                     curl = self._construct_url(curl)
                     dl_resp = client.get(curl)
+
                     if dl_resp.status_code == 200:
                         cdata = client.stream_content(dl_resp)
                         dst_path = os.path.join(conj_path, "%s.json" % lname)
+
                         with open(dst_path, "wb") as f:
                             f.write(cdata)
                     else:
@@ -598,6 +615,7 @@ class _InstallThread(qt.QThread):
                     update_dict_progress(0.5)
                     self.log_update.emit(" Importing...")
                     ddata = client.stream_content(dl_resp)
+
                     try:
                         dictionaryManager.importDict(lname, io.BytesIO(ddata), dname)
                     except ValueError as e:

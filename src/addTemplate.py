@@ -112,8 +112,10 @@ class TemplateEditor(qt.QDialog):
         self._notesField.setCurrentText(t.get("notes", "Don't Export"))
         self._wordField.setCurrentText(t["word"])
         self._imageField.setCurrentText(t["image"])
+
         if "audio" in t:
             self._audioField.setCurrentText(t["audio"])
+
         self._otherDictsField.setCurrentText(t["unspecified"])
         self._entrySeparator.setText(t["separator"])
 
@@ -144,15 +146,21 @@ class TemplateEditor(qt.QDialog):
     def _saveExportTemplate(self) -> None:
         newConfig = self._getConfig()
         tn = self._templateName.text()
+
         if tn == "":
             miutils.miInfo("The export template must have a name.", level="wrn")
+
             return
+
         curGroups = newConfig["ExportTemplates"]
+
         if self._new and tn in curGroups:
             miutils.miInfo(
                 "A new export template must have a unique name.", level="wrn"
             )
+
             return
+
         exportTemplate: typer.ExportTemplate = {
             "noteType": self._noteType.currentText(),
             "sentence": self._sentenceField.currentText(),
@@ -191,6 +199,7 @@ class TemplateEditor(qt.QDialog):
         )
         dictFields.setColumnWidth(2, 40)
         tableHeader.hide()
+
         return dictFields
 
     def _initHandlers(self) -> None:
@@ -203,11 +212,13 @@ class TemplateEditor(qt.QDialog):
         for i in range(self._dictFieldsTable.rowCount()):
             if _verify(self._dictFieldsTable.item(i, 0)).text() == dictName:
                 return False
+
         return True
 
     def _addDictFieldRow(self, dictName: str = "", fieldName: str = "") -> None:
         if not dictName:
             dictName = self._dictionaries.currentText()
+
         if not fieldName:
             fieldName = self._fields.currentText()
 
@@ -241,10 +252,13 @@ class TemplateEditor(qt.QDialog):
     def _getNotesFields(self) -> dict[str, list[str]]:
         notesFields: dict[str, list[str]] = {}
         models = self._mw.col.models.all()
+
         for model in models:
             notesFields[model["name"]] = []
+
             for fld in model["flds"]:
                 notesFields[model["name"]].append(fld["name"])
+
         return notesFields
 
     def _loadDictionaries(self) -> None:
@@ -256,8 +270,8 @@ class TemplateEditor(qt.QDialog):
         noteTypes = list(self._notesFields.keys())
         noteTypes.sort()
         self._noteType.addItems(noteTypes)
-        if loadFields:
 
+        if loadFields:
             fields = self._notesFields[noteTypes[0]]
             fields.sort()
             self._loadFieldsValues(fields)
@@ -361,6 +375,7 @@ class TemplateEditor(qt.QDialog):
         self._clearTemplateEditor()
 
         self._loadDictionaries()
+
         if not toEdit:
             self._new = True
             self._loadSepValue()
