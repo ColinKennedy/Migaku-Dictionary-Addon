@@ -89,6 +89,39 @@ class _ForvoSignals(qt.QObject):
     finished = qt.pyqtSignal()
 
 
+def _decode_audio_urls(
+    data: list[list[str]], match: re.Match[str], server: str
+) -> list[tuple[str, str, str, str]]:
+    audiohost = match.group(1)
+    # wanna-split: ignore[WS201]
+    protocol = "https:"
+    urls: list[tuple[str, str, str, str]] = []
+
+    for datum in data:
+        url1, url2 = _decodeURL(datum[2], datum[3], protocol, audiohost, server)
+        urls.append((datum[0], datum[1], url1, url2))
+
+    return urls
+
+
+def _find_audio_host(results: str) -> re.Match[str]:
+    match = re.search(r"var _AUDIO_HTTP_HOST=\'(.+?)\';", results)
+
+    if not match:
+        raise RuntimeError(f'Results "{results}" has no audio http host.')
+
+    return match
+
+
+def _find_server_host(results: str) -> re.Match[str]:
+    match = re.search(r"var _SERVER_HOST=\'(.+?)\';", results)
+
+    if not match:
+        raise RuntimeError(f'Results "{results}" has no server host.')
+
+    return match
+
+
 class Forvo(qt.QRunnable):
     resultsFound = qt.pyqtSignal(list)
     noResults = qt.pyqtSignal(str)
@@ -154,24 +187,12 @@ class Forvo(qt.QRunnable):
         if not data:
             return []
 
-        match = re.search(r"var _SERVER_HOST=\'(.+?)\';", results)
-
-        if not match:
-            raise RuntimeError(f'Results "{results}" has no server host.')
+        match = _find_server_host(results)
 
         server = match.group(1)
-        match = re.search(r"var _AUDIO_HTTP_HOST=\'(.+?)\';", results)
+        match = _find_audio_host(results)
 
-        if not match:
-            raise RuntimeError(f'Results "{results}" has no audio http host.')
-
-        audiohost = match.group(1)
-        protocol = "https:"
-        urls: list[tuple[str, str, str, str]] = []
-
-        for datum in data:
-            url1, url2 = _decodeURL(datum[2], datum[3], protocol, audiohost, server)
-            urls.append((datum[0], datum[1], url1, url2))
+        urls = _decode_audio_urls(data, match, server)
 
         return urls
 

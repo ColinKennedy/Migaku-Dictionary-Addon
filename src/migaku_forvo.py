@@ -21,6 +21,20 @@ def _initialize() -> None:
     _INSTANCE = forvodl.Forvo(configuration["ForvoLanguage"])
 
 
+def _download_to_media(url: tuple[str, str, str, str]) -> str:
+    req = Request(
+        url[2],
+        headers={
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/35.0.1916.47 Safari/537.36"
+        },
+    )
+    file = urlopen(req).read()
+    filename = str(time.time()) + ".mp3"
+    open(join(miutils.get_main_window().col.media.dir(), filename), "wb").write(file)
+
+    return filename
+
+
 def _download_audio(urls: list[tuple[str, str, str, str]], count: int) -> list[str]:
     tags: list[str] = []
 
@@ -28,6 +42,7 @@ def _download_audio(urls: list[tuple[str, str, str, str]], count: int) -> list[s
         if len(tags) == count:
             break
 
+        # wanna-split: ignore[WS209]
         try:
             req = Request(
                 url[3],
@@ -51,17 +66,7 @@ def _download_audio(urls: list[tuple[str, str, str, str]], count: int) -> list[s
             continue
 
         try:
-            req = Request(
-                url[2],
-                headers={
-                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/35.0.1916.47 Safari/537.36"
-                },
-            )
-            file = urlopen(req).read()
-            filename = str(time.time()) + ".mp3"
-            open(join(miutils.get_main_window().col.media.dir(), filename), "wb").write(
-                file
-            )
+            filename = _download_to_media(url)
             tags.append("[sound:" + filename + "]")
         except BaseException:
             continue

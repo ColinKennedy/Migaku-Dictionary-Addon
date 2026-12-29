@@ -1,9 +1,14 @@
+from __future__ import annotations
+
 import re
 import typing
 
 from anki import notes as notes_
 
 from . import dictdb, google_imager, migaku_forvo, miutils, typer
+
+if typing.TYPE_CHECKING:
+    from anki import models
 
 
 def _getTermHeaderText(
@@ -40,6 +45,15 @@ def _getTermHeaderText(
     return termHeader
 
 
+def _get_note_type(note: notes_.Note) -> models.NotetypeDict:
+    note_type = note.note_type()
+
+    if not note_type:
+        raise RuntimeError(f'Note "{note}" has no note type.')
+
+    return note_type
+
+
 def addDefinitionsToCardExporterNote(
     note: notes_.Note,
     term: str,
@@ -51,10 +65,7 @@ def addDefinitionsToCardExporterNote(
     fb = config["frontBracket"]
     bb = config["backBracket"]
     lang = config["ForvoLanguage"]
-    note_type = note.note_type()
-
-    if not note_type:
-        raise RuntimeError(f'Note "{note}" has no note type.')
+    note_type = _get_note_type(note)
 
     fields = miutils.get_main_window().col.models.field_names(note_type)
     database = dictdb.get()

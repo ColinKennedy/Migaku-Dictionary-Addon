@@ -51,6 +51,7 @@ def generate_migaku_syntax(text: str) -> typing.Optional[str]:
         return None
 
     try:
+        # wanna-split: ignore[WS205]
         global_vars = importlib.import_module(package + ".ankilib.global_vars")
         conv_util = importlib.import_module(package + ".pylib.conv_util")
         converter = importlib.import_module(package + ".pylib.converter")

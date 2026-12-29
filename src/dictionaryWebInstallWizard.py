@@ -68,6 +68,15 @@ class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
 
         self.title = "Select Dictionary Server"
 
+        lyt = self._build_server_form()
+
+        lyt.addStretch()
+
+        self._reset_server_line()
+
+        self.server_reset_btn.clicked.connect(self._reset_server_line)
+
+    def _build_server_form(self) -> qt.QVBoxLayout:
         lyt = qt.QVBoxLayout()
         self.setLayout(lyt)
 
@@ -90,11 +99,7 @@ class _ServerAskPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):
         self.server_reset_btn = qt.QPushButton("Default")
         server_lyt.addWidget(self.server_reset_btn)
 
-        lyt.addStretch()
-
-        self._reset_server_line()
-
-        self.server_reset_btn.clicked.connect(self._reset_server_line)
+        return lyt
 
     def _reset_server_line(self) -> None:
         self.server_line.setText(webConfig.DEFAULT_SERVER)
@@ -181,6 +186,20 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
 
             self.dict_tree.addTopLevelItem(lang_item)
 
+            def _make_dictionary_item(
+                dictionary: typer.IndexDictionary, dictionary_name: str
+            ) -> qt.QTreeWidgetItem:
+                dictionary_text = dictionary_name
+
+                dictionary_description = dictionary["description"]
+
+                if dictionary_description:
+                    dictionary_text += " - " + dictionary_description
+
+                dict_item = qt.QTreeWidgetItem([dictionary_text])
+
+                return dict_item
+
             def load_dict_list(
                 dictionaries: typing.Iterable[typer.IndexDictionary],
                 parent_item: qt.QTreeWidgetItem,
@@ -191,14 +210,7 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
                     if not dictionary_name:
                         continue
 
-                    dictionary_text = dictionary_name
-
-                    dictionary_description = dictionary["description"]
-
-                    if dictionary_description:
-                        dictionary_text += " - " + dictionary_description
-
-                    dict_item = qt.QTreeWidgetItem([dictionary_text])
+                    dict_item = _make_dictionary_item(dictionary, dictionary_name)
                     dict_item.setCheckState(0, Qt.CheckState.Unchecked)
                     dict_item.setData(0, Qt.ItemDataRole.UserRole + 0, None)
                     dict_item.setData(0, Qt.ItemDataRole.UserRole + 1, dictionary)
@@ -234,6 +246,20 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
             self._setup_entries()
 
     def on_next(self) -> bool:
+        dictionaries_to_install = self._collect_checked_dictionaries()
+
+        if not self.wizard:
+            raise RuntimeError("No Wizard is defined. Cannot call on_next.")
+
+        self.wizard.dictionary_install_index = dictionaries_to_install
+        self.wizard.dictionary_install_frequency = self._install_freq.isChecked()
+        self.wizard.dictionary_install_conjugation = self._install_conj.isChecked()
+
+        return True
+
+    def _collect_checked_dictionaries(
+        self,
+    ) -> list[typer.DictionaryLanguageIndex]:  # wanna-split: ignore[WS201, WS202]
         dictionaries_to_install: list[typer.DictionaryLanguageIndex] = []
 
         dict_root = _verify(self.dict_tree.invisibleRootItem())
@@ -271,14 +297,7 @@ class _DictionarySelectPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizar
                 lang_w_enabled_dicts["dictionaries"] = dictionaries
                 dictionaries_to_install.append(lang_w_enabled_dicts)
 
-        if not self.wizard:
-            raise RuntimeError("No Wizard is defined. Cannot call on_next.")
-
-        self.wizard.dictionary_install_index = dictionaries_to_install
-        self.wizard.dictionary_install_frequency = self._install_freq.isChecked()
-        self.wizard.dictionary_install_conjugation = self._install_conj.isChecked()
-
-        return True
+        return dictionaries_to_install
 
 
 class _DictionaryConfirmPage(migaku_wizard.MiWizardPage[DictionaryWebInstallWizard]):

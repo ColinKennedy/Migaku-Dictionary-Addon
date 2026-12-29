@@ -70,18 +70,7 @@ def searchCol(self: qt.QWebEngineView) -> None:
         performColSearch(text)
 
 
-def searchTerm(self: qt.QWebEngineView) -> None:
-    text = _selectedText(self)
-
-    if not text:
-        return
-
-    text = re.sub(r"\[[^\]]+?\]", "", text)
-    text = text.strip()
-
-    if not migaku_dictionary.get_visible_dictionary():
-        midict.dictionaryInit([text])
-
+def _search_and_set_target(self: qt.QWebEngineView, text: str) -> None:
     dictionary = migaku_dictionary.get()
     dictionary.ensureVisible()
     dictionary.initSearch(text)
@@ -95,5 +84,20 @@ def searchTerm(self: qt.QWebEngineView) -> None:
         parent = migaku_widget_global.get_parent_editor()
         target = getTarget(type(parent.parentWindow).__name__)
         dictionary.dict.setCurrentEditor(parent, target=target or "")
+
+
+def searchTerm(self: qt.QWebEngineView) -> None:
+    text = _selectedText(self)
+
+    if not text:
+        return
+
+    text = re.sub(r"\[[^\]]+?\]", "", text)
+    text = text.strip()
+
+    if not migaku_dictionary.get_visible_dictionary():
+        midict.dictionaryInit([text])
+
+    _search_and_set_target(self, text)
 
     midict.showAfterGlobalSearch()

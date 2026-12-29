@@ -17,6 +17,8 @@ from aqt import utils as aqt_utils
 from . import miutils
 
 if typing.TYPE_CHECKING:
+    from anki import decks, models
+
     # TODO: @ColinKennedy - fix cyclic import
     from . import midict
 
@@ -188,6 +190,43 @@ class _MILineEdit(qt.QLineEdit):
             self._dictInt.initSearch(self.selectedText())
 
 
+def _get_definitions_row_header(definitions: qt.QTableWidget) -> qt.QHeaderView:
+    vHeader = definitions.verticalHeader()
+
+    if not vHeader:
+        raise RuntimeError(f'Expected a vertical for "{definitions}" widget.')
+
+    return vHeader
+
+
+def _get_definitions_header(definitions: qt.QTableWidget) -> qt.QHeaderView:
+    tableHeader = definitions.horizontalHeader()
+
+    if not tableHeader:
+        raise RuntimeError(f'Expected a horizontal header for "{definitions}" widget.')
+
+    return tableHeader
+
+
+def _get_regular_decks(decksRaw: decks.DecksDictProxy) -> dict[str, int]:
+    decks: dict[str, int] = {}
+
+    for did, deck in decksRaw.items():
+        if not deck["dyn"]:
+            decks[deck["name"]] = did
+
+    return decks
+
+
+def _get_note_type(note: notes.Note) -> models.NotetypeDict:
+    model = note.note_type()
+
+    if not model:
+        raise RuntimeError(f'Note "{note}" has no Note type.')
+
+    return model
+
+
 class CardExporter:
     def __init__(
         self,
@@ -331,10 +370,7 @@ class CardExporter:
             focused.searchSelected(in_browser)
 
     def _addNote(self, note: notes.Note, did: int) -> bool:
-        model = note.note_type()
-
-        if not model:
-            raise RuntimeError(f'Note "{note}" has no Note type.')
+        model = _get_note_type(note)
 
         model["did"] = int(did)
         ret = note.dupeOrEmpty()
@@ -382,11 +418,7 @@ Please review your template and notetype combination."""
 
     def _getDecks(self) -> dict[str, int]:
         decksRaw = self._mw.col.decks.decks
-        decks: dict[str, int] = {}
-
-        for did, deck in decksRaw.items():
-            if not deck["dyn"]:
-                decks[deck["name"]] = did
+        decks = _get_regular_decks(decksRaw)
 
         return decks
 
@@ -443,12 +475,22 @@ Please review your template and notetype combination."""
         if not self._definitionSettings:
             return note
 
+        dictionaries = self._collect_dictionary_configurations(template)
+
+        return migaku_exporter.addDefinitionsToCardExporterNote(
+            note, word, dictionaries
+        )
+
+    def _collect_dictionary_configurations(
+        self, template: typer.ExportTemplate
+    ) -> list[typer.DictionaryConfiguration]:
         dictToTable = self._getDictionaryNameToTableNameDictionary()
+        # wanna-split: ignore[WS201]
         unspecifiedDefinitionField = template["unspecified"]
         specificFields = template["specific"]
         dictionaries: list[typer.DictionaryConfiguration] = []
 
-        for setting in self._definitionSettings:
+        for setting in self._definitionSettings or []:
             dictName = setting["name"]
 
             if dictName in dictToTable:
@@ -469,9 +511,7 @@ Please review your template and notetype combination."""
                     }
                 )
 
-        return migaku_exporter.addDefinitionsToCardExporterNote(
-            note, word, dictionaries
-        )
+        return dictionaries
 
     def _moveImageToMediaFolder(self) -> None:
         if self._imgPath and self._imgName:
@@ -515,48 +555,7 @@ Please review your template and notetype combination."""
         imgField: typing.Optional[str] = None
         audioField: typing.Optional[str] = None
         tagsField = ""
-        fields: dict[str, list[str]] = {}
-        sentenceText = self._cleanHTML(self._sentenceLE.toHtml())
-        sentenceText = self._emptyValueIfEmptyHtml(sentenceText)
-
-        if sentenceText != "":
-            sentenceField = t["sentence"]
-
-            if sentenceField != "Don't Export":
-                if self._fieldValid(sentenceField):
-                    fields[sentenceField] = [sentenceText]
-
-        secondaryText = self._cleanHTML(self._secondaryLE.toHtml())
-        secondaryText = self._emptyValueIfEmptyHtml(secondaryText)
-
-        if secondaryText != "" and "secondary" in t:
-            secondaryField = t["secondary"]
-
-            if secondaryField != "Don't Export":
-                if secondaryField and self._fieldValid(secondaryField):
-                    fields[secondaryField] = [secondaryText]
-
-        notesText = self._cleanHTML(self._notesLE.toHtml())
-        notesText = self._emptyValueIfEmptyHtml(notesText)
-
-        if notesText != "" and "notes" in t:
-            notesField = t["notes"]
-
-            if notesField != "Don't Export":
-                if self._fieldValid(notesField):
-                    fields[notesField] = [notesText]
-
-        wordText = self._wordLE.text()
-
-        if wordText != "":
-            wordField = t["word"]
-
-            if wordField != "Don't Export":
-                if self._fieldValid(wordField):
-                    if wordField not in fields:
-                        fields[wordField] = [wordText]
-                    else:
-                        fields[wordField].append(wordText)
+        fields = self._collect_export_fields(t)
 
         tagsText = self._tagsLE.text()
 
@@ -608,6 +607,53 @@ Please review your template and notetype combination."""
 
         return fields, imgField, audioField, tagsField
 
+    def _collect_export_fields(self, t: typer.ExportTemplate) -> dict[str, list[str]]:
+        # wanna-split: ignore[WS201]
+        fields: dict[str, list[str]] = {}
+        sentenceText = self._cleanHTML(self._sentenceLE.toHtml())
+        sentenceText = self._emptyValueIfEmptyHtml(sentenceText)
+
+        if sentenceText != "":
+            sentenceField = t["sentence"]
+
+            if sentenceField != "Don't Export":
+                if self._fieldValid(sentenceField):
+                    fields[sentenceField] = [sentenceText]
+
+        secondaryText = self._cleanHTML(self._secondaryLE.toHtml())
+        secondaryText = self._emptyValueIfEmptyHtml(secondaryText)
+
+        if secondaryText != "" and "secondary" in t:
+            secondaryField = t["secondary"]
+
+            if secondaryField != "Don't Export":
+                if secondaryField and self._fieldValid(secondaryField):
+                    fields[secondaryField] = [secondaryText]
+
+        notesText = self._cleanHTML(self._notesLE.toHtml())
+        notesText = self._emptyValueIfEmptyHtml(notesText)
+
+        if notesText != "" and "notes" in t:
+            notesField = t["notes"]
+
+            if notesField != "Don't Export":
+                if self._fieldValid(notesField):
+                    fields[notesField] = [notesText]
+
+        wordText = self._wordLE.text()
+
+        if wordText != "":
+            wordField = t["word"]
+
+            if wordField != "Don't Export":
+                if self._fieldValid(wordField):
+                    if wordField not in fields:
+                        fields[wordField] = [wordText]
+                    else:
+                        fields[wordField].append(wordText)
+
+        return fields
+
     def _clearCurrent(self) -> None:
         self._definitions.setRowCount(0)
         self._sentenceLE.clear()
@@ -630,17 +676,9 @@ Please review your template and notetype combination."""
         definitions = qt.QTableWidget()
         definitions.setMinimumHeight(100)
         definitions.setColumnCount(3)
-        tableHeader = definitions.horizontalHeader()
+        tableHeader = _get_definitions_header(definitions)
 
-        if not tableHeader:
-            raise RuntimeError(
-                f'Expected a horizontal header for "{definitions}" widget.'
-            )
-
-        vHeader = definitions.verticalHeader()
-
-        if not vHeader:
-            raise RuntimeError(f'Expected a vertical for "{definitions}" widget.')
+        vHeader = _get_definitions_row_header(definitions)
 
         vHeader.setDefaultSectionSize(50)
         vHeader.setSectionResizeMode(qt.QHeaderView.ResizeMode.ResizeToContents)
@@ -665,19 +703,7 @@ Please review your template and notetype combination."""
         )
 
     def _setupLayout(self) -> None:
-        tempLayout = qt.QHBoxLayout()
-        tempLayout.addWidget(qt.QLabel("Template: "))
-        self._templateCB.setFixedSize(120, 30)
-        tempLayout.addWidget(self._templateCB)
-        tempLayout.addWidget(qt.QLabel(" Deck: "))
-        self._deckCB.setFixedSize(120, 30)
-        tempLayout.addWidget(self._deckCB)
-        tempLayout.addStretch()
-        tempLayout.setSpacing(2)
-        self._clearButton.setFixedSize(130, 30)
-        tempLayout.addWidget(self._clearButton)
-        self._layout.addLayout(tempLayout)
-        sentenceL = qt.QLabel("Sentence")
+        sentenceL = self._add_template_row()
         self._layout.addWidget(sentenceL)
         self._layout.addWidget(self._sentenceLE)
         secondaryL = qt.QLabel("Secondary")
@@ -726,6 +752,7 @@ Please review your template and notetype combination."""
         unknownLayout.addWidget(self._searchUnknowns)
         self._layout.addLayout(unknownLayout)
 
+        # wanna-split: ignore[WS209]
         autoDefLayout = qt.QHBoxLayout()
         autoDefLayout.addWidget(self._addDefinitionsCheckbox)
         autoDefLayout.addStretch()
@@ -743,6 +770,23 @@ Please review your template and notetype combination."""
         self._layout.addLayout(buttonLayout)
         self._layout.setContentsMargins(2, 2, 2, 2)
         self._layout.setSpacing(2)
+
+    def _add_template_row(self) -> qt.QLabel:
+        tempLayout = qt.QHBoxLayout()
+        tempLayout.addWidget(qt.QLabel("Template: "))
+        self._templateCB.setFixedSize(120, 30)
+        tempLayout.addWidget(self._templateCB)
+        tempLayout.addWidget(qt.QLabel(" Deck: "))
+        self._deckCB.setFixedSize(120, 30)
+        tempLayout.addWidget(self._deckCB)
+        tempLayout.addStretch()
+        tempLayout.setSpacing(2)
+        self._clearButton.setFixedSize(130, 30)
+        tempLayout.addWidget(self._clearButton)
+        self._layout.addLayout(tempLayout)
+        sentenceL = qt.QLabel("Sentence")
+
+        return sentenceL
 
     def _getTemplateCB(self) -> qt.QComboBox:
         cb = qt.QComboBox()
@@ -1370,20 +1414,7 @@ Please review your template and notetype combination."""
         if global_state.IS_BULK_MEDIA_EXPORT_CANCELLED:
             return
 
-        if not self._bulkMediaExportProgressWindow:
-            total = card["total"]
-            importingMessage = "Importing {} of " + str(total) + " cards."
-            self._bulkMediaExportProgressWindow = self._getProgressBar(
-                "Migaku Dictionary - Importing Media Cards", importingMessage.format(0)
-            )
-            self._bulkMediaExportProgressWindow.setMaximum(total)
-            self._bulkMediaExportProgressWindow.currentValue = 0
-        else:
-            importingMessage = (
-                "Importing {} of "
-                + str(self._bulkMediaExportProgressWindow.getTotal())
-                + " cards."
-            )
+        importingMessage = self._show_import_progress(card)
 
         self._addMediaCard(card)
 
@@ -1409,18 +1440,42 @@ Please review your template and notetype combination."""
             )
             self._mw.app.processEvents()
 
-            total = self._bulkMediaExportProgressWindow.getTotal()
-
-            if self._bulkMediaExportProgressWindow.currentValue == total:
-                if total == 1:
-                    miutils.miInfo("{} card has been imported.".format(total))
-                else:
-                    miutils.miInfo("{} cards have been imported.".format(total))
-
-                self._closeProgressBar(self._bulkMediaExportProgressWindow)
-                self._bulkMediaExportProgressWindow = None
+            self._finish_import_if_complete()
         except BaseException:
             pass
+
+    def _finish_import_if_complete(self) -> None:
+        if self._bulkMediaExportProgressWindow is None:
+            return
+
+        total = self._bulkMediaExportProgressWindow.getTotal()
+
+        if self._bulkMediaExportProgressWindow.currentValue == total:
+            if total == 1:
+                miutils.miInfo("{} card has been imported.".format(total))
+            else:
+                miutils.miInfo("{} cards have been imported.".format(total))
+
+            self._closeProgressBar(self._bulkMediaExportProgressWindow)
+            self._bulkMediaExportProgressWindow = None
+
+    def _show_import_progress(self, card: typer.Card) -> str:
+        if not self._bulkMediaExportProgressWindow:
+            total = card["total"]
+            importingMessage = "Importing {} of " + str(total) + " cards."
+            self._bulkMediaExportProgressWindow = self._getProgressBar(
+                "Migaku Dictionary - Importing Media Cards", importingMessage.format(0)
+            )
+            self._bulkMediaExportProgressWindow.setMaximum(total)
+            self._bulkMediaExportProgressWindow.currentValue = 0
+        else:
+            importingMessage = (
+                "Importing {} of "
+                + str(self._bulkMediaExportProgressWindow.getTotal())
+                + " cards."
+            )
+
+        return importingMessage
 
     def bulkMediaExportCancelledByBrowserRefresh(self) -> None:
         if not self._bulkMediaExportProgressWindow:
@@ -1505,15 +1560,21 @@ Please review your template and notetype combination."""
         self.scrollArea.activateWindow()
 
     def saveSizeAndPos(self) -> None:
+        posSize = self._get_window_geometry()
+        self._dictInt.writeConfig("exporterSizePos", posSize)
+        self._dictInt.writeConfig("exporterLastTags", self._tagsLE.text())
+
+    def _get_window_geometry(self) -> tuple[int, int, int, int]:
         pos = self.scrollArea.pos()
+        # wanna-split: ignore[WS201]
         x = pos.x()
         y = pos.y()
         size = self.scrollArea.size()
         width = size.width()
         height = size.height()
         posSize = (x, y, width, height)
-        self._dictInt.writeConfig("exporterSizePos", posSize)
-        self._dictInt.writeConfig("exporterLastTags", self._tagsLE.text())
+
+        return posSize
 
     def setColors(self) -> None:
         if self._dictInt.nightModeToggler.day:

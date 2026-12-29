@@ -23,11 +23,13 @@ _ADDON_PATH = os.path.dirname(os.path.realpath(__file__))
 _T = typing.TypeVar("_T")
 
 
+@typing.final
 class _FrequencyEntryValue(typing.TypedDict):
     displayValue: str
     value: int
 
 
+@typing.final
 class _FrequencyReadingEntryValue(typing.TypedDict):
     reading: str
     frequency: _FrequencyEntryValue
@@ -176,35 +178,25 @@ class _FlatDictionary:
         self._star_count = _getStarCount(self._frequency)
 
 
+def _group_dictionaries_by_language(db: dictdb.DictDB) -> dict[str, list[str]]:
+    dicts_by_langs: dict[str, list[str]] = {}
+
+    for info in db.getAllDictsWithLang():
+        lang = info["lang"]
+
+        dict_list = dicts_by_langs.get(lang, [])
+        dict_list.append(info["dict"])
+        dicts_by_langs[lang] = dict_list
+
+    return dicts_by_langs
+
+
 class DictionaryManagerWidget(qt.QWidget):
     def __init__(self, parent: typing.Optional[qt.QWidget] = None) -> None:
         super().__init__(parent)
 
-        lyt = qt.QVBoxLayout()
-        lyt.setContentsMargins(0, 0, 0, 0)
-        self.setLayout(lyt)
-
-        splitter = qt.QSplitter()
-        splitter.setChildrenCollapsible(False)
-        lyt.addWidget(splitter)
-
-        left_side = qt.QWidget()
-        splitter.addWidget(left_side)
-        left_lyt = qt.QVBoxLayout()
-        left_side.setLayout(left_lyt)
-
-        self._dict_tree = qt.QTreeWidget()
-        self._dict_tree.setHeaderHidden(True)
-        self._dict_tree.currentItemChanged.connect(self._on_current_item_change)
-        left_lyt.addWidget(self._dict_tree)
-
-        add_lang_btn = qt.QPushButton("Add a Language")
-        add_lang_btn.clicked.connect(self._add_lang)
-        left_lyt.addWidget(add_lang_btn)
-
-        web_installer_btn = qt.QPushButton("Install Languages in Wizard")
-        web_installer_btn.clicked.connect(self._web_installer)
-        left_lyt.addWidget(web_installer_btn)
+        # wanna-split: ignore[WS209]
+        splitter = self._build_tree_panel()
 
         right_side = qt.QWidget()
         splitter.addWidget(right_side)
@@ -214,6 +206,40 @@ class DictionaryManagerWidget(qt.QWidget):
         self._lang_grp = qt.QGroupBox("Language Options")
         right_lyt.addWidget(self._lang_grp)
 
+        lang_lyt4 = self._build_language_buttons()
+        lang_lyt4.addStretch()
+
+        self._dict_grp = qt.QGroupBox("Dictionary Options")
+        right_lyt.addWidget(self._dict_grp)
+
+        dict_lyt = self._build_dictionary_buttons()
+
+        dict_lyt.addStretch()
+
+        right_lyt.addStretch()
+
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+
+        self._reload_tree_widget()
+
+        self._on_current_item_change(None, None)
+
+    def _build_dictionary_buttons(self) -> qt.QHBoxLayout:
+        dict_lyt = qt.QHBoxLayout()
+        self._dict_grp.setLayout(dict_lyt)
+
+        remove_dict_btn = qt.QPushButton("Remove Dictionary")
+        remove_dict_btn.clicked.connect(self._remove_dict)
+        dict_lyt.addWidget(remove_dict_btn)
+
+        set_term_headers_btn = qt.QPushButton("Edit Definition Header")
+        set_term_headers_btn.clicked.connect(self._set_term_header)
+        dict_lyt.addWidget(set_term_headers_btn)
+
+        return dict_lyt
+
+    def _build_language_buttons(self) -> qt.QHBoxLayout:
         lang_lyt = qt.QVBoxLayout()
         self._lang_grp.setLayout(lang_lyt)
 
@@ -257,32 +283,38 @@ class DictionaryManagerWidget(qt.QWidget):
         lang_lyt1.addStretch()
         lang_lyt2.addStretch()
         lang_lyt3.addStretch()
-        lang_lyt4.addStretch()
 
-        self._dict_grp = qt.QGroupBox("Dictionary Options")
-        right_lyt.addWidget(self._dict_grp)
+        return lang_lyt4
 
-        dict_lyt = qt.QHBoxLayout()
-        self._dict_grp.setLayout(dict_lyt)
+    def _build_tree_panel(self) -> qt.QSplitter:
+        # wanna-split: ignore[WS209]
+        lyt = qt.QVBoxLayout()
+        lyt.setContentsMargins(0, 0, 0, 0)
+        self.setLayout(lyt)
 
-        remove_dict_btn = qt.QPushButton("Remove Dictionary")
-        remove_dict_btn.clicked.connect(self._remove_dict)
-        dict_lyt.addWidget(remove_dict_btn)
+        splitter = qt.QSplitter()
+        splitter.setChildrenCollapsible(False)
+        lyt.addWidget(splitter)
 
-        set_term_headers_btn = qt.QPushButton("Edit Definition Header")
-        set_term_headers_btn.clicked.connect(self._set_term_header)
-        dict_lyt.addWidget(set_term_headers_btn)
+        left_side = qt.QWidget()
+        splitter.addWidget(left_side)
+        left_lyt = qt.QVBoxLayout()
+        left_side.setLayout(left_lyt)
 
-        dict_lyt.addStretch()
+        self._dict_tree = qt.QTreeWidget()
+        self._dict_tree.setHeaderHidden(True)
+        self._dict_tree.currentItemChanged.connect(self._on_current_item_change)
+        left_lyt.addWidget(self._dict_tree)
 
-        right_lyt.addStretch()
+        add_lang_btn = qt.QPushButton("Add a Language")
+        add_lang_btn.clicked.connect(self._add_lang)
+        left_lyt.addWidget(add_lang_btn)
 
-        splitter.setStretchFactor(0, 0)
-        splitter.setStretchFactor(1, 1)
+        web_installer_btn = qt.QPushButton("Install Languages in Wizard")
+        web_installer_btn.clicked.connect(self._web_installer)
+        left_lyt.addWidget(web_installer_btn)
 
-        self._reload_tree_widget()
-
-        self._on_current_item_change(None, None)
+        return splitter
 
     def _info(self, text: str) -> int:
         return qt.QMessageBox.information(
@@ -310,14 +342,7 @@ class DictionaryManagerWidget(qt.QWidget):
 
         langs = db.getCurrentDbLangs()
 
-        dicts_by_langs: dict[str, list[str]] = {}
-
-        for info in db.getAllDictsWithLang():
-            lang = info["lang"]
-
-            dict_list = dicts_by_langs.get(lang, [])
-            dict_list.append(info["dict"])
-            dicts_by_langs[lang] = dict_list
+        dicts_by_langs = _group_dictionaries_by_language(db)
 
         self._dict_tree.clear()
 
@@ -665,21 +690,9 @@ def _import_dictionary(
     database.commitChanges()
 
 
-def _read_language_dictionary(
-    zfile: zipfile.ZipFile,
-) -> tuple[list[_FlatDictionary], bool]:
-    is_yomichan = any(name.startswith("term_bank_") for name in zfile.namelist())
-    dict_files: list[str] = []
-
-    for name in zfile.namelist():
-        if not name.endswith(".json"):
-            continue
-
-        if is_yomichan and not name.startswith("term_bank_"):
-            continue
-
-        dict_files.append(name)
-
+def _convert_dictionary_files(
+    dict_files: list[str], zfile: zipfile.ZipFile
+) -> list[_FlatDictionary]:
     dict_files = _natural_sort(dict_files)
     jsonDict: list[_FlatDictionary] = []
 
@@ -706,6 +719,26 @@ def _read_language_dictionary(
                     continue
 
                 jsonDict.append(converted)
+
+    return jsonDict
+
+
+def _read_language_dictionary(
+    zfile: zipfile.ZipFile,
+) -> tuple[list[_FlatDictionary], bool]:
+    is_yomichan = any(name.startswith("term_bank_") for name in zfile.namelist())
+    dict_files: list[str] = []
+
+    for name in zfile.namelist():
+        if not name.endswith(".json"):
+            continue
+
+        if is_yomichan and not name.startswith("term_bank_"):
+            continue
+
+        dict_files.append(name)
+
+    jsonDict = _convert_dictionary_files(dict_files, zfile)
 
     return jsonDict, is_yomichan
 
@@ -818,13 +851,14 @@ def _getAdjustedDefinition(definition: str) -> str:
 #     )
 
 
-def _kaner(to_translate: str, hiraganer: bool = False) -> str:
+def _make_kana_table(hiraganer: bool) -> dict[int, str]:
     hiragana = (
         "がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ"
         "あいうえおかきくけこさしすせそたちつてと"
         "なにぬねのはひふへほまみむめもやゆよらりるれろ"
         "わをんぁぃぅぇぉゃゅょっゐゑ"
     )
+    # wanna-split: ignore[WS201]
     katakana = (
         "ガギグゲゴザジズゼゾダヂヅデドバビブベボパピプペポ"
         "アイウエオカキクケコサシスセソタチツテト"
@@ -838,6 +872,12 @@ def _kaner(to_translate: str, hiraganer: bool = False) -> str:
     else:
         hiragana_as_int = [ord(char) for char in katakana]
         translate_table = dict(zip(hiragana_as_int, katakana))
+
+    return translate_table
+
+
+def _kaner(to_translate: str, hiraganer: bool = False) -> str:
+    translate_table = _make_kana_table(hiraganer)
 
     return to_translate.translate(translate_table)
 
@@ -918,7 +958,24 @@ def _getStarCount(freq: int) -> str:
     return ""
 
 
-def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
+def _get_frequency_mapping(
+    item: list[typing.Union[int, str]],
+) -> typing.Union[_FrequencyEntryValue, _FrequencyReadingEntryValue]:
+    # wanna-split: ignore[WS201]
+    frequency_ = item[2]
+
+    if not isinstance(frequency_, abc.MutableMapping):
+        raise RuntimeError(
+            f'Unable to read "{item}" frequency item. Its data is not a dict.'
+        )
+
+    return typing.cast(
+        typing.Union[_FrequencyEntryValue, _FrequencyReadingEntryValue], frequency_
+    )
+
+
+def _load_frequency_list(lang: str) -> list[list[typing.Union[int, str]]]:
+    # wanna-split: ignore[WS201]
     filePath = os.path.join(
         _ADDON_PATH, "user_files", "db", "frequency", "%s.json" % lang
     )
@@ -941,6 +998,13 @@ def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
             "because it is not a known layout."
         )
 
+    return data
+
+
+def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
+    data = _load_frequency_list(lang)
+
+    # wanna-split: ignore[WS201]
     frequencyDict: _FrequencyDict = {}
 
     for item in data:
@@ -957,12 +1021,7 @@ def _getFrequencyDict(lang: str) -> tuple[_FrequencyDict, bool]:
                 f'Unable to read "{item}" frequency item. Its structure is unknown.'
             )
 
-        frequency_ = item[2]
-
-        if not isinstance(frequency_, abc.MutableMapping):
-            raise RuntimeError(
-                f'Unable to read "{item}" frequency item. Its data is not a dict.'
-            )
+        frequency_ = _get_frequency_mapping(item)
 
         term = item[0]
 

@@ -13,3 +13,6 @@ select = ["E", "F", "W"]
 # ruff format decides line lengths.
 ignore = ["E501"]
 
+
+[tool.wanna-split]
+extend-exclude = ["src/vendors"]

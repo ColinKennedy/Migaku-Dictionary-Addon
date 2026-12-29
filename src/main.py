@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from __future__ import annotations
+
 import functools
 import logging
 import os
@@ -41,6 +43,9 @@ from . import (
     threader,
     typer,
 )
+
+if typing.TYPE_CHECKING:
+    from anki import models
 
 _IS_EXPORTING_DEFINITIONS = False
 _MENU = None
@@ -112,7 +117,7 @@ def _get_original(
     raise RuntimeError(f'No original function found for "{instance}".')
 
 
-def _window_loaded() -> None:
+def _window_loaded() -> None:  # wanna-split: ignore[WS201, WS202, WS208]
     migaku_configuration.initialize_by_namespace()
     _IS_EXPORTING_DEFINITIONS = False
     migaku_settings.clear()
@@ -120,6 +125,13 @@ def _window_loaded() -> None:
     addon_path = os.path.dirname(__file__)
     tmpdir = os.path.join(addon_path, "temp")
     global_state.IS_BULK_MEDIA_EXPORT_CANCELLED = False
+
+    def _remove_files_inside(path: str) -> None:
+        innerDirFiles = [df for df in os.listdir(path)]
+
+        for df in innerDirFiles:
+            innerPath = os.path.join(path, df)
+            os.remove(innerPath)
 
     def removeTempFiles() -> None:
         # NOTE: ``temp/`` isn't part of the add-on package, so it doesn't exist
@@ -133,11 +145,7 @@ def _window_loaded() -> None:
             try:
                 os.remove(path)
             except BaseException:
-                innerDirFiles = [df for df in os.listdir(path)]
-
-                for df in innerDirFiles:
-                    innerPath = os.path.join(path, df)
-                    os.remove(innerPath)
+                _remove_files_inside(path)
 
                 os.rmdir(path)
 
@@ -305,10 +313,15 @@ def _window_loaded() -> None:
 
     migaku_dictionary.clear()
 
-    def searchTermList(terms: list[str]) -> None:
+    def _limit_terms(terms: list[str]) -> list[str]:
         configuration = migaku_configuration.get()
         limit = configuration.get("unknownsToSearch", 3)
         terms = terms[:limit]
+
+        return terms
+
+    def searchTermList(terms: list[str]) -> None:
+        terms = _limit_terms(terms)
 
         if not (dictionary := migaku_dictionary.get_visible_dictionary()):
             midict.dictionaryInit(terms)
@@ -372,6 +385,45 @@ def _window_loaded() -> None:
         b.triggered.connect(functools.partial(migaku_search.searchCol, self))
 
     # TODO: @ColinKennedy dedent
+
+    def _make_output_column(
+        addType: qt.QComboBox, howMany: qt.QSpinBox
+    ) -> qt.QVBoxLayout:
+        # wanna-split: ignore[WS201]
+        bLayout = qt.QVBoxLayout()
+        bh1 = qt.QHBoxLayout()
+        bh2 = qt.QHBoxLayout()
+        bh1.addWidget(qt.QLabel("Output Mode:"))
+        bh1.addWidget(addType)
+        bh2.addWidget(qt.QLabel("Max Per Dict:"))
+        bh2.addWidget(howMany)
+        bLayout.addStretch()
+        bLayout.addLayout(bh1)
+        bLayout.addLayout(bh2)
+        bLayout.addStretch()
+        bLayout.setContentsMargins(6, 0, 6, 0)
+
+        return bLayout
+
+    def _make_field_column(
+        destination: qt.QComboBox, origin: qt.QComboBox
+    ) -> qt.QVBoxLayout:
+        # wanna-split: ignore[WS201]
+        oLayout = qt.QVBoxLayout()
+        oh1 = qt.QHBoxLayout()
+        oh2 = qt.QHBoxLayout()
+        oh1.addWidget(qt.QLabel("Input Field:"))
+        oh1.addWidget(origin)
+        oh2.addWidget(qt.QLabel("Output Field:"))
+        oh2.addWidget(destination)
+        oLayout.addStretch()
+        oLayout.addLayout(oh1)
+        oLayout.addLayout(oh2)
+        oLayout.addStretch()
+        oLayout.setContentsMargins(6, 0, 6, 0)
+
+        return oLayout
+
     def exportDefinitionsWidget(browser: browser_.Browser) -> None:
         import anki.find
 
@@ -430,18 +482,7 @@ def _window_loaded() -> None:
             howMany.setValue(1)
             howMany.setMinimum(1)
             howMany.setMaximum(20)
-            oLayout = qt.QVBoxLayout()
-            oh1 = qt.QHBoxLayout()
-            oh2 = qt.QHBoxLayout()
-            oh1.addWidget(qt.QLabel("Input Field:"))
-            oh1.addWidget(origin)
-            oh2.addWidget(qt.QLabel("Output Field:"))
-            oh2.addWidget(destination)
-            oLayout.addStretch()
-            oLayout.addLayout(oh1)
-            oLayout.addLayout(oh2)
-            oLayout.addStretch()
-            oLayout.setContentsMargins(6, 0, 6, 0)
+            oLayout = _make_field_column(destination, origin)
             layout.addLayout(oLayout)
             dlay = qt.QHBoxLayout()
             dlay.addWidget(qt.QLabel("Dictionaries:"))
@@ -452,18 +493,7 @@ def _window_loaded() -> None:
             dlay.addLayout(dictLay)
             dlay.setContentsMargins(6, 0, 6, 0)
             layout.addLayout(dlay)
-            bLayout = qt.QVBoxLayout()
-            bh1 = qt.QHBoxLayout()
-            bh2 = qt.QHBoxLayout()
-            bh1.addWidget(qt.QLabel("Output Mode:"))
-            bh1.addWidget(addType)
-            bh2.addWidget(qt.QLabel("Max Per Dict:"))
-            bh2.addWidget(howMany)
-            bLayout.addStretch()
-            bLayout.addLayout(bh1)
-            bLayout.addLayout(bh2)
-            bLayout.addStretch()
-            bLayout.setContentsMargins(6, 0, 6, 0)
+            bLayout = _make_output_column(addType, howMany)
             layout.addLayout(bLayout)
             layout.addWidget(ex)
             layout.setContentsMargins(10, 6, 10, 6)
@@ -518,6 +548,14 @@ def _window_loaded() -> None:
 
         return progressWidget
 
+    def _get_note_type(note: notes_.Note) -> models.NotetypeDict:
+        note_type = note.note_type()
+
+        if not note_type:
+            raise RuntimeError(f'Note "{note}" has no note type.')
+
+        return note_type
+
     def exportDefinitions(
         og: str,
         dest: str,
@@ -571,10 +609,7 @@ def _window_loaded() -> None:
                 break
 
             note = miutils.get_main_window().col.get_note(nid)
-            note_type = note.note_type()
-
-            if not note_type:
-                raise RuntimeError(f'Note "{note}" has no note type.')
+            note_type = _get_note_type(note)
 
             fields = miutils.get_main_window().col.models.field_names(note_type)
 
@@ -645,6 +680,31 @@ def _window_loaded() -> None:
     hooks.addHook("profileLoaded", dictOnStart)
     hooks.addHook("browser.setupMenus", setupMenu)
 
+    def _set_focused_editor(
+        self: editor_compat.AnyEditor,
+    ) -> None:
+        if dictionary := migaku_dictionary.get_visible_dictionary():
+            if editor_compat.has_note(self):
+                widget = editor_compat.get_window_name(self)
+
+                target = migaku_search.getTarget(widget)
+
+                if not target:
+                    raise RuntimeError(
+                        f'No target was found for "{widget}" widget. '
+                        "Cannot set the current editor to it.",
+                    )
+
+                dictionary.dict.setCurrentEditor(self, target)
+
+    def _get_required_target(widget: str) -> str:
+        target = migaku_search.getTarget(widget)
+
+        if not target:
+            raise RuntimeError("Widget has no target.")
+
+        return target
+
     def bridgeReroute(self: editor_compat.AnyEditor, cmd: str) -> None:
         ogReroute = _get_original(ogReroutes, self)
 
@@ -659,10 +719,7 @@ def _window_loaded() -> None:
 
             widget = editor_compat.get_window_name(self)
 
-            target = migaku_search.getTarget(widget)
-
-            if not target:
-                raise RuntimeError("Widget has no target.")
+            target = _get_required_target(widget)
 
             dictionary.dict.setCurrentEditor(self, target)
 
@@ -672,19 +729,7 @@ def _window_loaded() -> None:
             return
 
         if cmd.startswith("focus"):
-            if dictionary := migaku_dictionary.get_visible_dictionary():
-                if editor_compat.has_note(self):
-                    widget = editor_compat.get_window_name(self)
-
-                    target = migaku_search.getTarget(widget)
-
-                    if not target:
-                        raise RuntimeError(
-                            f'No target was found for "{widget}" widget. '
-                            "Cannot set the current editor to it.",
-                        )
-
-                    dictionary.dict.setCurrentEditor(self, target)
+            _set_focused_editor(self)
 
         ogReroute(self, cmd)
 

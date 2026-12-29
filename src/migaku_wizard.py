@@ -61,6 +61,47 @@ class MiWizard(qt.QDialog):
             MiWizardPage[MiWizard], typing.Optional[MiWizardPage[MiWizard]]
         ] = {}
 
+        # wanna-split: ignore[WS201]
+        lyt = self._build_page_layout()
+
+        btn_lyt = qt.QHBoxLayout()
+        lyt.addLayout(btn_lyt)
+        margins = self._get_style_margins()
+        btn_lyt.setContentsMargins(*margins)
+
+        btn_lyt.addStretch()
+
+        self._btn_back = qt.QPushButton()
+        self._btn_back.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
+        self._btn_back.clicked.connect(self.back)
+        btn_lyt.addWidget(self._btn_back)
+
+        self._btn_next = qt.QPushButton()
+        self._btn_next.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
+        self._btn_next.clicked.connect(self.next)
+        btn_lyt.addWidget(self._btn_next)
+
+        self._btn_cancel = qt.QPushButton()
+        self._btn_cancel.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
+        self._btn_cancel.clicked.connect(self.cancel)
+        btn_lyt.addWidget(self._btn_cancel)
+
+    def _get_style_margins(self) -> tuple[int, int, int, int]:
+        style = self.style()
+
+        if not style:
+            raise RuntimeError("MiWizard has no style.")
+
+        margins = (
+            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutLeftMargin),
+            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutTopMargin),
+            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutRightMargin),
+            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutBottomMargin),
+        )
+
+        return margins
+
+    def _build_page_layout(self) -> qt.QVBoxLayout:
         lyt = qt.QVBoxLayout()
         lyt.setContentsMargins(0, 0, 0, 0)
         self.setLayout(lyt)
@@ -95,37 +136,7 @@ class MiWizard(qt.QDialog):
         self._pages_lyt.setSizeConstraint(qt.QLayout.SizeConstraint.SetMaximumSize)
         page_vlyt.addLayout(self._pages_lyt)
 
-        btn_lyt = qt.QHBoxLayout()
-        lyt.addLayout(btn_lyt)
-        style = self.style()
-
-        if not style:
-            raise RuntimeError("MiWizard has no style.")
-
-        margins = (
-            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutLeftMargin),
-            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutTopMargin),
-            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutRightMargin),
-            style.pixelMetric(qt.QStyle.PixelMetric.PM_LayoutBottomMargin),
-        )
-        btn_lyt.setContentsMargins(*margins)
-
-        btn_lyt.addStretch()
-
-        self._btn_back = qt.QPushButton()
-        self._btn_back.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
-        self._btn_back.clicked.connect(self.back)
-        btn_lyt.addWidget(self._btn_back)
-
-        self._btn_next = qt.QPushButton()
-        self._btn_next.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
-        self._btn_next.clicked.connect(self.next)
-        btn_lyt.addWidget(self._btn_next)
-
-        self._btn_cancel = qt.QPushButton()
-        self._btn_cancel.setFocusPolicy(qt.Qt.FocusPolicy.NoFocus)
-        self._btn_cancel.clicked.connect(self.cancel)
-        btn_lyt.addWidget(self._btn_cancel)
+        return lyt
 
     def add_page(
         self,
@@ -231,17 +242,8 @@ class MiWizard(qt.QDialog):
 
     def refresh_states(self) -> None:
         if self._current_page:
-            header_text = ""
-
-            title = self._current_page.title
-
-            if title:
-                header_text += "<h2>%s</h2>" % title
-
-            subtitle = self._current_page.subtitle
-
-            if subtitle:
-                header_text += "<h4>%s</h4>" % subtitle
+            # wanna-split: ignore[WS209]
+            header_text = self._make_header_text(self._current_page)
 
             if header_text:
                 self._header_lbl.setText(header_text)
@@ -268,6 +270,21 @@ class MiWizard(qt.QDialog):
             self._btn_cancel.setText(self._current_page.cancel_text)
             self._btn_cancel.setEnabled(self._current_page.cancel_enabled)
             self._btn_cancel.setVisible(self._current_page.cancel_visible)
+
+    def _make_header_text(self, page: MiWizardPage[MiWizard]) -> str:
+        header_text = ""
+
+        title = page.title
+
+        if title:
+            header_text += "<h2>%s</h2>" % title
+
+        subtitle = page.subtitle
+
+        if subtitle:
+            header_text += "<h4>%s</h4>" % subtitle
+
+        return header_text
 
     def closeEvent(self, event: typing.Optional[qt.QCloseEvent]) -> None:
         self.cancel()

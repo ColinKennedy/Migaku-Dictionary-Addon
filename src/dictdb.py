@@ -172,6 +172,16 @@ class DictDB:
         terms: list[str],
         conjugations: typing.Sequence[typer.Conjugation],
     ) -> list[str]:
+        deconjugations = self._collect_deconjugations(conjugations, terms)
+
+        deconjugations = list(filter(lambda x: len(x) > 1, deconjugations))
+        deconjugations = list(set(deconjugations))
+
+        return terms + deconjugations
+
+    def _collect_deconjugations(
+        self, conjugations: typing.Sequence[typer.Conjugation], terms: list[str]
+    ) -> list[str]:
         deconjugations: list[str] = []
 
         for term in terms:
@@ -192,10 +202,7 @@ class DictDB:
                         if deinflected not in deconjugations:
                             deconjugations.append(deinflected)
 
-        deconjugations = list(filter(lambda x: len(x) > 1, deconjugations))
-        deconjugations = list(set(deconjugations))
-
-        return terms + deconjugations
+        return deconjugations
 
     def _dropTables(self, text: str) -> None:
         self._c.execute(
@@ -377,18 +384,23 @@ class DictDB:
                 "SELECT dictname, lid FROM dictnames INNER JOIN langnames ON langnames.id = dictnames.lid WHERE langname = ?;",
                 (lang,),
             )
-            allDs = self._c.fetchall()
-            dictionaries: list[typer.DictionaryLanguagePair] = []
-
-            for d in allDs:
-                dictionaries.append(
-                    {"dict": self._formatDictName(d[1], d[0]), "lang": lang}
-                )
+            dictionaries = self._read_group_dictionaries(lang)
 
             if dictionaries:
                 dictsByLang[lang] = dictionaries
 
         return dictsByLang
+
+    def _read_group_dictionaries(self, lang: str) -> list[typer.DictionaryLanguagePair]:
+        allDs = self._c.fetchall()
+        dictionaries: list[typer.DictionaryLanguagePair] = []
+
+        for d in allDs:
+            dictionaries.append(
+                {"dict": self._formatDictName(d[1], d[0]), "lang": lang}
+            )
+
+        return dictionaries
 
     def cleanDictName(self, name: str) -> str:
         return re.sub(r"l\d+name", "", name)
@@ -502,10 +514,7 @@ class DictDB:
         limit: str,
         rN: str,
     ) -> tuple[list[typer.DictionaryResult], int, str]:
-        result = self._getDuplicateSetting(rN)
-
-        if not result:
-            raise RuntimeError(f'Cannot get duplicate settings from "{rN}" rN.')
+        result = self._get_required_duplicate_setting(rN)
 
         duplicateHeader, termHeader = result
         results: list[typer.DictionaryResult] = []
@@ -524,6 +533,14 @@ class DictDB:
                 break
 
         return results, duplicateHeader, termHeader
+
+    def _get_required_duplicate_setting(self, rN: str) -> tuple[int, str]:
+        result = self._getDuplicateSetting(rN)
+
+        if not result:
+            raise RuntimeError(f'Cannot get duplicate settings from "{rN}" rN.')
+
+        return result
 
     def importToDict(
         self, dictName: str, dictionaryData: typing.Iterable[list[str]]
@@ -604,22 +621,28 @@ class DictDB:
 
         # TODO: Remove try/except
         try:
-            dictHeaders = typing.cast(list[tuple[str, str]], self._c.fetchall())
-            results: dict[str, _DictionaryHeader] = {}
-
-            for entry in dictHeaders:
-                dictionary_name = entry[0]
-                headers = entry[1]
-                results[dictionary_name] = typing.cast(
-                    _DictionaryHeader,
-                    tuple(json.loads(headers)),
-                )
+            results = self._read_term_headers()
 
             return results
         except BaseException:
             _LOGGER.exception("Unable to get term headers.")
 
             return None
+
+    def _read_term_headers(self) -> dict[str, tuple[str, ...]]:
+        dictHeaders = typing.cast(list[tuple[str, str]], self._c.fetchall())
+        # wanna-split: ignore[WS201]
+        results: dict[str, _DictionaryHeader] = {}
+
+        for entry in dictHeaders:
+            dictionary_name = entry[0]
+            headers = entry[1]
+            results[dictionary_name] = typing.cast(
+                _DictionaryHeader,
+                tuple(json.loads(headers)),
+            )
+
+        return results
 
     def getAddType(self, name: str) -> typing.Optional[typer.AddType]:
         self._c.execute("SELECT addtype FROM dictnames WHERE dictname=?", (name,))

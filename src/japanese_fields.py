@@ -36,8 +36,7 @@ _WRAPPED = re.compile(
 _FIELD_REFERENCE = re.compile(r"\{\{([^{}]+?)\}\}")
 
 
-def _from_templates(note_type: models.NotetypeDict) -> set[str]:
-    names = {field["name"] for field in note_type.get("flds", [])}
+def _find_wrapped_fields(names: set[str], note_type: models.NotetypeDict) -> set[str]:
     found: set[str] = set()
 
     for template in note_type.get("tmpls", []):
@@ -49,6 +48,13 @@ def _from_templates(note_type: models.NotetypeDict) -> set[str]:
 
                     if name in names:
                         found.add(name)
+
+    return found
+
+
+def _from_templates(note_type: models.NotetypeDict) -> set[str]:
+    names = {field["name"] for field in note_type.get("flds", [])}
+    found = _find_wrapped_fields(names, note_type)
 
     return found
 

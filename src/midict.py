@@ -65,6 +65,20 @@ class _AddTypeGroup(typing.TypedDict):
     type: typer.AddType
 
 
+def _make_thumbnail(path: str) -> qt.QLabel:
+    image = qt.QPixmap(path)
+    image = image.scaled(
+        qt.QSize(50, 50),
+        qt.Qt.AspectRatioMode.KeepAspectRatio,
+        qt.Qt.TransformationMode.SmoothTransformation,
+    )
+    label = qt.QLabel("")
+    label.setPixmap(image)
+    label.setFixedSize(40, 40)
+
+    return label
+
+
 class _MIDict(webview.AnkiWebView):
     def __init__(
         self,
@@ -678,30 +692,11 @@ class _MIDict(webview.AnkiWebView):
             self._dictInt.db.setDupHeader(dup, name)
             self._dupHeaders = self.db.getDupHeaders()
         elif dAct.startswith("fieldsSetting:"):
-            fields = json.loads(dAct[14:])
-
-            if fields["dictName"] == "Google Images":
-                self._dictInt.writeConfig("GoogleImageFields", fields["fields"])
-            elif fields["dictName"] == "Forvo":
-                self._dictInt.writeConfig("ForvoFields", fields["fields"])
-            else:
-                self._dictInt.updateFieldsSetting(fields["dictName"], fields["fields"])
+            self._save_dictionary_fields(dAct)
         elif dAct.startswith("overwriteSetting:"):
-            addType = _validate_add_type(json.loads(dAct[17:]))
-
-            if addType["name"] == "Google Images":
-                self._dictInt.writeConfig("GoogleImageAddType", addType["type"])
-            elif addType["name"] == "Forvo":
-                self._dictInt.writeConfig("ForvoAddType", addType["type"])
-            else:
-                self._dictInt.updateAddType(addType["name"], addType["type"])
+            self._save_add_type(dAct)
         elif dAct.startswith("clipped:"):
-            text = dAct[8:]
-
-            if clipboard := self._dictInt.mw.app.clipboard():
-                clipboard.setText(text.replace("<br>", "\n"))
-            else:
-                raise RuntimeError(f'Cannot do "{dAct}" action. No clipboard found.')
+            self._copy_to_clipboard(dAct)
         elif dAct.startswith("sendToField:"):
             name, text = dAct[12:].split("◳◴")
             self._sendToField(name, text)
@@ -720,6 +715,34 @@ class _MIDict(webview.AnkiWebView):
         elif dAct.startswith("imgExport:"):
             word, urls = dAct[10:].split("◳◴")
             self._addImgsToExportWindow(word, json.loads(urls))
+
+    def _copy_to_clipboard(self, dAct: str) -> None:
+        text = dAct[8:]
+
+        if clipboard := self._dictInt.mw.app.clipboard():
+            clipboard.setText(text.replace("<br>", "\n"))
+        else:
+            raise RuntimeError(f'Cannot do "{dAct}" action. No clipboard found.')
+
+    def _save_add_type(self, dAct: str) -> None:
+        addType = _validate_add_type(json.loads(dAct[17:]))
+
+        if addType["name"] == "Google Images":
+            self._dictInt.writeConfig("GoogleImageAddType", addType["type"])
+        elif addType["name"] == "Forvo":
+            self._dictInt.writeConfig("ForvoAddType", addType["type"])
+        else:
+            self._dictInt.updateAddType(addType["name"], addType["type"])
+
+    def _save_dictionary_fields(self, dAct: str) -> None:
+        fields = json.loads(dAct[14:])
+
+        if fields["dictName"] == "Google Images":
+            self._dictInt.writeConfig("GoogleImageFields", fields["fields"])
+        elif fields["dictName"] == "Forvo":
+            self._dictInt.writeConfig("ForvoFields", fields["fields"])
+        else:
+            self._dictInt.updateFieldsSetting(fields["dictName"], fields["fields"])
 
     def _addImgsToExportWindow(self, word: str, urls: typing.Iterable[str]) -> None:
         self._initCardExporterIfNeeded()
@@ -748,6 +771,11 @@ class _MIDict(webview.AnkiWebView):
             )
 
     def _saveQImage(self, url: str, filename: str) -> None:
+        image = self._fetch_scaled_image(url)
+        image.save(filename)
+
+    def _fetch_scaled_image(self, url: str) -> qt.QImage:
+        # wanna-split: ignore[WS201]
         req = request_.Request(
             url,
             headers={
@@ -762,11 +790,13 @@ class _MIDict(webview.AnkiWebView):
             qt.Qt.AspectRatioMode.KeepAspectRatio,
             qt.Qt.TransformationMode.SmoothTransformation,
         )
-        image.save(filename)
+
+        return image
 
     def _getThumbs(self, paths: typing.Iterable[str]) -> qt.QWidget:
         thumbCase = qt.QWidget()
         thumbCase.setContentsMargins(0, 0, 0, 0)
+        # wanna-split: ignore[WS201]
         vLayout = qt.QVBoxLayout()
         vLayout.setContentsMargins(0, 0, 0, 0)
         hLayout = qt.QHBoxLayout()
@@ -774,15 +804,7 @@ class _MIDict(webview.AnkiWebView):
         vLayout.addLayout(hLayout)
 
         for idx, path in enumerate(paths):
-            image = qt.QPixmap(path)
-            image = image.scaled(
-                qt.QSize(50, 50),
-                qt.Qt.AspectRatioMode.KeepAspectRatio,
-                qt.Qt.TransformationMode.SmoothTransformation,
-            )
-            label = qt.QLabel("")
-            label.setPixmap(image)
-            label.setFixedSize(40, 40)
+            label = _make_thumbnail(path)
             hLayout.addWidget(label)
 
             if idx > 0 and idx % 4 == 0:
@@ -879,19 +901,7 @@ class _MIDict(webview.AnkiWebView):
         addType: str
 
         if self.reviewer and self.reviewer.card:
-            if name == "Google Images":
-                tFields = self.config["GoogleImageFields"]
-                addType = self.config["GoogleImageAddType"]
-            elif name == "Forvo":
-                tFields = self.config["ForvoFields"]
-                addType = self.config["ForvoAddType"]
-            else:
-                result = self.db.getAddTypeAndFields(name)
-
-                if not result:
-                    raise RuntimeError(f'Unable to get fields for "{name}" dictionary.')
-
-                tFields, addType = result
+            addType, tFields = self._get_fields_and_add_type(name)
 
             note = self.reviewer.card.note()
             model = note.note_type()
@@ -931,20 +941,9 @@ class _MIDict(webview.AnkiWebView):
             if hasattr(self._dictInt.mw, "migakuReloadEditorAndBrowser"):
                 self._dictInt.mw.migakuReloadEditorAndBrowser(note)
 
+        # wanna-split: ignore[WS208]
         if self.currentEditor and editor_compat.has_note(self.currentEditor):
-            if name == "Google Images":
-                tFields = self.config["GoogleImageFields"]
-                addType = self.config["GoogleImageAddType"]
-            elif name == "Forvo":
-                tFields = self.config["ForvoFields"]
-                addType = self.config["ForvoAddType"]
-            else:
-                result = self.db.getAddTypeAndFields(name)
-
-                if not result:
-                    raise RuntimeError(f'Unable to get fields for "{name}" dictionary.')
-
-                tFields, addType = result
+            addType, tFields = self._get_fields_and_add_type(name)
 
             def _edit(note: notes_.Note) -> None:
                 note_type = note.note_type()
@@ -967,21 +966,38 @@ class _MIDict(webview.AnkiWebView):
 
             editor_compat.edit_note(self.currentEditor, _edit)
 
+    def _get_fields_and_add_type(self, name: str) -> tuple[str, list[str]]:
+        addType: str
+
+        if name == "Google Images":
+            tFields = self.config["GoogleImageFields"]
+            addType = self.config["GoogleImageAddType"]
+        elif name == "Forvo":
+            tFields = self.config["ForvoFields"]
+            addType = self.config["ForvoAddType"]
+        else:
+            # wanna-split: ignore[WS201]
+            result = self.db.getAddTypeAndFields(name)
+
+            if not result:
+                raise RuntimeError(f'Unable to get fields for "{name}" dictionary.')
+
+            tFields, addType = result
+
+        return addType, tFields
+
     def _getOverwriteChecks(self, dictCount: int, dictName: str) -> str:
         addType: typer.AddType
 
-        if dictName == "Google Images":
-            addType = self.config["GoogleImageAddType"]
-        elif dictName == "Forvo":
-            addType = self.config["ForvoAddType"]
-        else:
-            found = self.db.getAddType(dictName)
+        addType = self._get_configured_add_type(dictName)
 
-            if not found:
-                raise RuntimeError(f'Dictionary "{dictName}" has no adder-type.')
+        select = self._make_overwrite_select(addType, dictName)
 
-            addType = found
+        return select
 
+    def _make_overwrite_select(
+        self, addType: typing.Literal["add", "no", "overwrite"], dictName: str
+    ) -> str:
         tooltip = ""
 
         if self.config["tooltips"]:
@@ -1006,8 +1022,33 @@ class _MIDict(webview.AnkiWebView):
 
         return select
 
+    def _get_configured_add_type(
+        self, dictName: str
+    ) -> typing.Literal["add", "no", "overwrite"]:
+        if dictName == "Google Images":
+            addType = self.config["GoogleImageAddType"]
+        elif dictName == "Forvo":
+            addType = self.config["ForvoAddType"]
+        else:
+            # wanna-split: ignore[WS201]
+            found = self.db.getAddType(dictName)
+
+            if not found:
+                raise RuntimeError(f'Dictionary "{dictName}" has no adder-type.')
+
+            addType = found
+
+        return addType
+
     def _getSelectedOverwriteType(self, dictName: str, addType: str) -> str:
+        checks = self._make_add_type_checks(addType, dictName)
+        self._radioCount += 1
+
+        return checks
+
+    def _make_add_type_checks(self, addType: str, dictName: str) -> str:
         count = str(self._radioCount)
+        # wanna-split: ignore[WS201]
         checked = ""
 
         if addType == "add":
@@ -1062,7 +1103,6 @@ class _MIDict(webview.AnkiWebView):
             + ifempty
             + "</div>"
         )
-        self._radioCount += 1
 
         return checks
 
@@ -1074,6 +1114,11 @@ class _MIDict(webview.AnkiWebView):
         else:
             selF = self.db.getFieldsSetting(dictName) or []
 
+        select = self._make_field_select(dictName, selF)
+
+        return select
+
+    def _make_field_select(self, dictName: str, selF: list[str]) -> str:
         tooltip = ""
 
         if self.config["tooltips"]:
@@ -1098,7 +1143,13 @@ class _MIDict(webview.AnkiWebView):
         return select
 
     def _getCheckBoxes(self, dictName: str, selF: typing.Sequence[str]) -> str:
+        options = self._make_field_checkboxes(dictName, selF)
+
+        return options + "</div>"
+
+    def _make_field_checkboxes(self, dictName: str, selF: typing.Sequence[str]) -> str:
         fields = self._getFieldNames()
+        # wanna-split: ignore[WS201]
         options = '<div class="fieldCheckboxes"  data-dictname="' + dictName + '">'
 
         for f in fields:
@@ -1117,10 +1168,18 @@ class _MIDict(webview.AnkiWebView):
                 + "</label>"
             )
 
-        return options + "</div>"
+        return options
 
     def _getFieldNames(self) -> list[str]:
+        fields = self._collect_field_names()
+
+        fields.sort()
+
+        return fields
+
+    def _collect_field_names(self) -> list[str]:
         mw = self._dictInt.mw
+        # wanna-split: ignore[WS201]
         models = mw.col.models.all()
         fields: list[str] = []
 
@@ -1128,8 +1187,6 @@ class _MIDict(webview.AnkiWebView):
             for fld in model["flds"]:
                 if fld["name"] not in fields:
                     fields.append(fld["name"])
-
-        fields.sort()
 
         return fields
 
@@ -1245,6 +1302,15 @@ class _HoverButton(qt.QPushButton):
     def leaveEvent(self, event: typing.Optional[qt.QEvent]) -> None:
         self.mouseHover.emit(False)
         self.mouseOut.emit(True)
+
+
+def _get_mime_data(clipboard: qt.QClipboard) -> qt.QMimeData:
+    mime = clipboard.mimeData()
+
+    if not mime:
+        raise RuntimeError("No MIME data was found.")
+
+    return mime
 
 
 class ClipThread(qt.QObject):
@@ -1454,15 +1520,9 @@ class ClipThread(qt.QObject):
     def handleImageExport(self) -> None:
         # TODO: @ColinKennedy - Invert this if statement later
         if self._checkDict():
-            clipboard = self.mw.app.clipboard()
+            clipboard = self._get_clipboard()
 
-            if not clipboard:
-                raise RuntimeError("No clipboard data was found.")
-
-            mime = clipboard.mimeData()
-
-            if not mime:
-                raise RuntimeError("No MIME data was found.")
+            mime = _get_mime_data(clipboard)
 
             clip = clipboard.text()
 
@@ -1482,16 +1542,16 @@ class ClipThread(qt.QObject):
             elif clip.endswith(".mp3"):
                 if not utils.is_lin:
                     if utils.is_mac:
-                        clipboard = self.mw.app.clipboard()
+                        current = self.mw.app.clipboard()
 
-                        if not clipboard:
+                        if not current:
                             _LOGGER.warning(
                                 "No clipboard found, cannot emit stored data."
                             )
 
                             return
 
-                        data = clipboard.mimeData()
+                        data = current.mimeData()
 
                         if not data:
                             # TODO: @ColinKennedy - Add logging
@@ -1505,17 +1565,28 @@ class ClipThread(qt.QObject):
                     if clip.startswith("file:///") and clip.endswith(".mp3"):
                         # TODO: @ColinKennedy - remove try/except
                         try:
-                            if utils.is_mac:
-                                path = clip.replace("file://", "", 1)
-                            else:
-                                path = clip.replace("file:///", "", 1)
-
-                            temp, mp3 = self._moveAudioToTempFolder(path)
-
-                            if temp and mp3:
-                                self.image.emit([temp, "[sound:" + mp3 + "]", mp3])
+                            self._emit_copied_audio(clip)
                         except BaseException:
                             return
+
+    def _emit_copied_audio(self, clip: str) -> None:
+        if utils.is_mac:
+            path = clip.replace("file://", "", 1)
+        else:
+            path = clip.replace("file:///", "", 1)
+
+        temp, mp3 = self._moveAudioToTempFolder(path)
+
+        if temp and mp3:
+            self.image.emit([temp, "[sound:" + mp3 + "]", mp3])
+
+    def _get_clipboard(self) -> qt.QClipboard:
+        clipboard = self.mw.app.clipboard()
+
+        if not clipboard:
+            raise RuntimeError("No clipboard data was found.")
+
+        return clipboard
 
     def handlePageRefreshDuringBulkMediaImport(self) -> None:
         self.pageRefreshDuringBulkMediaImport.emit()
@@ -1811,13 +1882,7 @@ class DictInterface(qt.QWidget):
         self.activateWindow()
 
     def _resetDict(self, willSearch: bool, terms: list[str]) -> None:
-        newDict = _MIDict(
-            self, self.db, self.addonPath, self.nightModeToggler.day, terms
-        )
-        newDict.setSType(self._sType)
-        html, url = self._getHTMLURL(willSearch, self.nightModeToggler.day)
-        newDict.loadHTMLURL(html, url)
-        newDict.setSType(self._sType)
+        newDict = self._make_loaded_dictionary(terms, willSearch)
 
         if self.dict.addWindow and self.dict.addWindow.scrollArea.isVisible():
             # TODO: @colin.kennedy - Do we actually need to do this?
@@ -1838,8 +1903,27 @@ class DictInterface(qt.QWidget):
         else:
             self.dict.deinflect = False
 
+    def _make_loaded_dictionary(self, terms: list[str], willSearch: bool) -> _MIDict:
+        # wanna-split: ignore[WS201]
+        newDict = _MIDict(
+            self, self.db, self.addonPath, self.nightModeToggler.day, terms
+        )
+        newDict.setSType(self._sType)
+        html, url = self._getHTMLURL(willSearch, self.nightModeToggler.day)
+        newDict.loadHTMLURL(html, url)
+        newDict.setSType(self._sType)
+
+        return newDict
+
     def _getUserGroups(self) -> dict[str, typer.DictionaryGroup2]:
         groups = self.config["DictionaryGroups"]
+        userGroups = self._resolve_user_groups(groups)
+
+        return userGroups
+
+    def _resolve_user_groups(
+        self, groups: dict[str, typer.DictionaryGroup]
+    ) -> dict[str, typer.DictionaryGroup2]:
         userGroups: dict[str, typer.DictionaryGroup2] = {}
 
         for name, group in groups.items():
@@ -2659,16 +2743,7 @@ QScrollBar:vertical {
         self.defaultGroups = self.db.getDefaultGroups()
         self.userGroups = self._getUserGroups()
         self.dictGroups.currentIndexChanged.disconnect()
-        newDictGroupsCombo = self._setupDictGroups()
-        self.toolbarTopLayout.replaceWidget(self.dictGroups, newDictGroupsCombo)
-        self.dictGroups.close()
-        self.dictGroups.deleteLater()
-        self.dictGroups = newDictGroupsCombo
-        previouslyOnTop = self.alwaysOnTop
-        self.alwaysOnTop = self.config["dictAlwaysOnTop"]
-
-        if previouslyOnTop != self.alwaysOnTop:
-            self._setAlwaysOnTop()
+        self._refresh_toolbar()
 
         self._setAlwaysOnTop()
 
@@ -2700,6 +2775,18 @@ QScrollBar:vertical {
 
         self._resetDict(willSearch, terms)
 
+    def _refresh_toolbar(self) -> None:
+        newDictGroupsCombo = self._setupDictGroups()
+        self.toolbarTopLayout.replaceWidget(self.dictGroups, newDictGroupsCombo)
+        self.dictGroups.close()
+        self.dictGroups.deleteLater()
+        self.dictGroups = newDictGroupsCombo
+        previouslyOnTop = self.alwaysOnTop
+        self.alwaysOnTop = self.config["dictAlwaysOnTop"]
+
+        if previouslyOnTop != self.alwaysOnTop:
+            self._setAlwaysOnTop()
+
     def saveHistory(self) -> None:
         path = os.path.join(self.mw.col.media.dir(), "_searchHistory.json")
 
@@ -2707,14 +2794,20 @@ QScrollBar:vertical {
             json.dump(self.historyModel.history, outfile, ensure_ascii=False)
 
     def saveSizeAndPos(self) -> None:
+        posSize = self._get_window_geometry()
+        self.writeConfig("dictSizePos", posSize)
+
+    def _get_window_geometry(self) -> list[int]:
         pos = self.pos()
+        # wanna-split: ignore[WS201]
         x = pos.x()
         y = pos.y()
         size = self.size()
         width = size.width()
         height = size.height()
         posSize = [x, y, width, height]
-        self.writeConfig("dictSizePos", posSize)
+
+        return posSize
 
     def updateAddType(self, dictName: str, addType: str) -> None:
         self.db.setAddType(dictName, addType)
@@ -2862,10 +2955,7 @@ class _SVGPushButton(qt.QPushButton):
 
     def _setSvg(self, svgPath: str) -> None:
         for i in reversed(range(self._main_layout.count())):
-            item = self._main_layout.itemAt(i)
-
-            if not item:
-                raise RuntimeError(f'Expected layout item at "{i}" but got nothing.')
+            item = self._get_layout_item(i)
 
             widget = item.widget()
 
@@ -2879,6 +2969,14 @@ class _SVGPushButton(qt.QPushButton):
         svg = QtSvgWidgets.QSvgWidget(svgPath)
         svg.setFixedSize(self.svgWidth, self.svgHeight)
         self._main_layout.addWidget(svg)
+
+    def _get_layout_item(self, i: int) -> qt.QLayoutItem:
+        item = self._main_layout.itemAt(i)
+
+        if not item:
+            raise RuntimeError(f'Expected layout item at "{i}" but got nothing.')
+
+        return item
 
 
 def _validate_add_type(item: object) -> _AddTypeGroup:

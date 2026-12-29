@@ -58,16 +58,9 @@ def miInfo(
     return mb.exec()
 
 
-def miAsk(
-    text: str,
-    parent: typing.Optional[qt.QWidget] = None,
-    day: bool = True,
-    customText: typing.Sequence[str] = "",
-) -> bool:
-    msg = qt.QMessageBox(parent)
-    msg.setWindowTitle("Migaku Dictionary")
-    msg.setText(text)
-    icon = qt.QIcon(join(_addon_path, "icons", "migaku.png"))
+def _add_answer_buttons(
+    customText: typing.Sequence[str], msg: qt.QMessageBox
+) -> qt.QPushButton:
     b = _verify(msg.addButton(qt.QMessageBox.StandardButton.Yes))
 
     b.setFixedSize(100, 30)
@@ -80,6 +73,21 @@ def miAsk(
         c.setText(customText[1])
         b.setFixedSize(120, 40)
         c.setFixedSize(120, 40)
+
+    return b
+
+
+def miAsk(
+    text: str,
+    parent: typing.Optional[qt.QWidget] = None,
+    day: bool = True,
+    customText: typing.Sequence[str] = "",
+) -> bool:
+    msg = qt.QMessageBox(parent)
+    msg.setWindowTitle("Migaku Dictionary")
+    msg.setText(text)
+    icon = qt.QIcon(join(_addon_path, "icons", "migaku.png"))
+    b = _add_answer_buttons(customText, msg)
 
     if not day:
         msg.setStyleSheet(" QMessageBox {background-color: #272828;}")
